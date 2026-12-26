@@ -1,0 +1,3 @@
+-- Joro local seed file.
+-- Intentionally empty: no business data in the foundation stage.
+-- Demo seed data is added by a later approved spec.
