@@ -1,0 +1,47 @@
+{
+  "description": "Shared slug cases for Backend validate_slug and the Frontend slug schema. 'expected' is the normalized slug when valid, or null when rejected.",
+  "cases": [
+    { "name": "plain lowercase", "input": "chess-club", "expected": "chess-club" },
+    { "name": "uppercase ASCII is lowercased", "input": "Chess-CLUB", "expected": "chess-club" },
+    { "name": "digits only", "input": "123", "expected": "123" },
+    { "name": "leading digit", "input": "9lives", "expected": "9lives" },
+    { "name": "minimum length 3", "input": "abc", "expected": "abc" },
+    {
+      "name": "maximum length 49",
+      "input": "a123456789012345678901234567890123456789012345678",
+      "expected": "a123456789012345678901234567890123456789012345678"
+    },
+    {
+      "name": "length 50 too long",
+      "input": "a1234567890123456789012345678901234567890123456789",
+      "expected": null
+    },
+    { "name": "length 2 too short", "input": "ab", "expected": null },
+    { "name": "empty", "input": "", "expected": null },
+    { "name": "leading hyphen", "input": "-abc", "expected": null },
+    { "name": "trailing hyphen allowed", "input": "abc-", "expected": "abc-" },
+    { "name": "underscore", "input": "ab_c", "expected": null },
+    { "name": "dot", "input": "ab.c", "expected": null },
+    { "name": "Kelvin sign U+212A", "input": "\u212Aite", "expected": null },
+    { "name": "Kelvin sign inside word", "input": "pan\u212Aake", "expected": null },
+    { "name": "Turkish dotted capital I U+0130", "input": "\u0130stanbul", "expected": null },
+    { "name": "Turkish dotless i U+0131", "input": "\u0131stanbul", "expected": null },
+    { "name": "non-ASCII letter", "input": "caf\u00E9", "expected": null },
+    { "name": "fullwidth letters", "input": "\uFF41\uFF42\uFF43", "expected": null },
+    { "name": "trailing newline", "input": "abc\n", "expected": null },
+    { "name": "leading newline", "input": "\nabc", "expected": null },
+    { "name": "embedded newline", "input": "ab\ncd", "expected": null },
+    { "name": "leading space", "input": " abc", "expected": null },
+    { "name": "trailing space", "input": "abc ", "expected": null },
+    { "name": "embedded space", "input": "ab cd", "expected": null },
+    { "name": "tab", "input": "ab\tcd", "expected": null },
+    { "name": "reserved admin", "input": "admin", "expected": null },
+    { "name": "reserved uppercase", "input": "ADMIN", "expected": null },
+    { "name": "reserved mixed case", "input": "Login", "expected": null },
+    { "name": "reserved with hyphen", "input": "forgot-password", "expected": null },
+    { "name": "reserved verify-email", "input": "verify-email", "expected": null },
+    { "name": "reserved www", "input": "www", "expected": null },
+    { "name": "reserved prefix is allowed", "input": "admin-team", "expected": "admin-team" },
+    { "name": "reserved with suffix is allowed", "input": "apis", "expected": "apis" }
+  ]
+}
