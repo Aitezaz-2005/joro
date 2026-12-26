@@ -1,0 +1,295 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Run CHK-BASELINE and CHK-SECTIONS": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187118387
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187135723
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188467150
+      }
+    ],
+    "1.2 Add flags 7 to 10 to `docs/REQUIREMENTS.md` section 9": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187119939
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188472644
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188527978
+      }
+    ],
+    "2.1 Run CHK-PRIORITY": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187121031
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188534373
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188591587
+      }
+    ],
+    "2.2 Run CHK-CLAIM": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187122014
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188601181
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188638230
+      }
+    ],
+    "2.3 Run CHK-RID": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187123179
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188642391
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188891560
+      }
+    ],
+    "2.4 Run CHK-RISK": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187124553
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188899873
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188933293
+      }
+    ],
+    "2.5 Run CHK-NFR": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187124856
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188937243
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798189314846
+      }
+    ],
+    "3. Checkpoint - Review table checks": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187125079
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192414777
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192501565
+      }
+    ],
+    "4.1 Run CHK-JOURNEY": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187125265
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798189335635
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798189487497
+      }
+    ],
+    "4.2 Run CHK-GLOSSARY": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187126022
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188535610
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188592675
+      }
+    ],
+    "4.3 Run CHK-TERMS": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187128679
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798189506807
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798191167419
+      }
+    ],
+    "4.4 Run CHK-HONEST": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187128961
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798191171887
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798191251235
+      }
+    ],
+    "5.1 Record the user's decisions on priorities and flags 1 to 10": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187129404
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798191257370
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192108706
+      }
+    ],
+    "6.1 Review the four documents against the exit criteria": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187129641
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192113971
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192401745
+      }
+    ],
+    "7. Final checkpoint - Ensure all checks pass": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798187129886
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192507718
+      },
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192548582
+      }
+    ],
+    "1. Verify the baseline and record design flags": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798188528311
+      }
+    ],
+    "2. Verify the requirements tables in `docs/REQUIREMENTS.md`": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798189316586
+      }
+    ],
+    "4. Verify cross-document consistency": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798191251599
+      }
+    ],
+    "5. Confirm priorities and flags with the user": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192109591
+      }
+    ],
+    "6. Final consistency review": [
+      {
+        "executionId": "fdddc273-281d-40fb-8f56-5bf2b66ac5a2",
+        "chatSessionId": "sess_895e13b0-bdaf-4315-884a-76991bf1a821",
+        "timestamp": 1798192402320
+      }
+    ]
+  }
+}

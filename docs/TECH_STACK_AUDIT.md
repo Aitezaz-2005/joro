@@ -1,6 +1,23 @@
 # Tech Stack Audit
 
-Audit date: 2026-12-25. Status: **repository is empty. No foundation exists.** Nothing has been initialized.
+Audit date: 2026-12-25. Status at that date: **repository is empty. No foundation exists.** Nothing has been initialized.
+
+## 0. Repository state after `02-project-foundation`
+
+The foundation now exists. Sections 1 to 7 below record the original audit and are kept for history.
+
+| Item | Current state |
+|---|---|
+| Layout | `frontend/` (React, Vite, TypeScript), `backend/` (FastAPI), `supabase/` (migration workspace), `docs/`, `.kiro/steering/`, `.kiro/hooks/`, `.github/workflows/`, `scripts/` |
+| Version pins | Python 3.12 in `.python-version`, Node 24 LTS in `.nvmrc` (P-8, OI-1, OI-2) |
+| Package managers and locks | npm with `package-lock.json`. Backend `pyproject.toml` with `uv.lock` |
+| Root files | `.gitignore`, `.editorconfig`, `README.md`, `CONTRIBUTING.md`. The `.env.example` files live in `frontend/` and `backend/` only, not at the root |
+| Backend | App factory, `/health/live` and `/health/ready`, error envelope, structured logging, settings validation, async database layer. No product routes and no JWT verification (moves to `03-identity-tenancy`) |
+| Tests and lint | Vitest, React Testing Library, Playwright, Pytest, HTTPX, Ruff, mypy, ESLint, Prettier. Run through `scripts/check.ps1` |
+| CI and hooks | GitHub Actions workflows and a staged `.env` check in `.kiro/hooks/` |
+| Steering | Four files in `.kiro/steering/`. `tech.md` marks P-1, P-2, P-8 resolved |
+| Dependencies | Recorded in `DEPENDENCIES.md` |
+| Resolved open points | Python version, Node LTS, component library (shadcn/ui), Python host (Render), monorepo layout, migrations (Supabase CLI SQL) |
 
 ## 1. Repository inspection
 
