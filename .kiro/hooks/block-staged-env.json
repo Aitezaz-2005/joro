@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block staged .env files",
+      "trigger": "PreToolUse",
+      "matcher": "execute_pwsh|execute_bash|shell",
+      "action": {
+        "type": "command",
+        "command": "python scripts/block_staged_env.py"
+      }
+    }
+  ]
+}

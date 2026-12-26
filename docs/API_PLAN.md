@@ -1,0 +1,212 @@
+# API Plan
+
+Status: design, partly delivered. Section 2.9 lists the routes delivered by `04-organization-tenancy`. Terms follow `GLOSSARY.md` (paths use `memberships` and `registrations`, never "subscriptions").
+
+Related: `ARCHITECTURE.md`, `RBAC_MATRIX.md`, `DATABASE_SCHEMA.md`, `THREAT_MODEL.md`.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Base path | `/api/v1`. Organization routes: `/api/v1/organizations/{organization_id}/...` (UUID). Public routes: `/api/v1/public/...` (slug). Platform routes: `/api/v1/platform/...`. |
+| Auth | `Authorization: Bearer <Supabase access token>` on everything except `/public/...`, `/health/live`, `/health/ready` (mounted outside `/api/v1`). |
+| Tenant | Only from the URL path. Never from body, query, or header. |
+| Inputs | One Pydantic v2 model per operation, `extra="forbid"`. Decisions use enums. |
+| Outputs | Separate response models. No internal columns (`ticket_token_hash`, `storage_path`, `proof_path`, `token_hash`). |
+| IDs | UUIDs. UUIDs are not secrets. Authorization always applies. |
+| Pagination | `limit` (default 25, max 100) and `cursor`. |
+| Errors | Envelope in `ARCHITECTURE.md` section 15. |
+| Idempotency | Decision and check-in routes are safe to replay: same input returns the stored result, conflicting input returns 409. |
+| Audit | The Audit column holds the action code written as one `audit_logs` row in the same transaction (`ARCHITECTURE.md` section 8). A dash means a read with no audit row. A route with several decision values writes one code per value. |
+| Access dependency | The Auth column maps to the FastAPI dependencies of `ARCHITECTURE.md` section 6 (table in section 2). Every route declares exactly one. |
+| Common errors | Not repeated per row: 401 `unauthenticated` (final code, replaces the earlier generic 401 code) on every non-public route, 404 for a non-member or foreign object, 403 for a member lacking the permission, 422 on invalid input for any write, 429 where rate limited. The Key errors column lists only route-specific errors. |
+| Tenant failures | Non-member or foreign object: 404. Member without permission: 403. |
+| Priority | M = Must, S = Should, C = Could (`REQUIREMENTS.md`). |
+
+## 2. Endpoints
+
+Auth column: P = public, U = any authenticated user, M = active member, `perm` = permission code, PA = Platform Administrator, Owner = organization owner.
+
+| Auth value | FastAPI dependency |
+|---|---|
+| P | `public()` |
+| U | `authenticated()` |
+| M | `org_member()` |
+| `perm` | `require_permission("perm")` |
+| PA | `platform_admin()`. Reads `profiles.is_platform_admin` from the database, never a JWT claim. |
+| Owner | `org_member()` plus owner-role check |
+| Registrant, submitter | `org_member()` plus an ownership predicate in the query (`WHERE user_id = ctx.user_id`). Where "or `perm`" is shown, `require_permission` is the alternative path. |
+
+Every route under `/api/v1/platform/` uses `platform_admin()` and nothing weaker. A non-administrator receives 403 `forbidden`.
+
+### 2.1 Platform and identity
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/health/live`, GET `/health/ready` | P | Liveness, database readiness | 503 | | M |
+| GET `/me` | U | Current profile | 403 `account_disabled` | | M |
+| PATCH `/me` | U | Update own `display_name` | 422 | `profile.updated` | M |
+| POST `/me/deactivation-request` | U | Request account deactivation (empty body, idempotent, sets a flag only, `status` stays `active`). Returns the profile with `deactivation_requested` | 422 non-empty body | | M |
+| GET `/me/organizations` | U | Own memberships with status and role names | | | M |
+| GET `/me/registrations` | U | Own Event Registrations across organizations | | | M |
+| POST `/organizations` | U | Register organization (status `pending`, caller becomes Organization Owner) | 409 slug taken, 422 | `organization.registered` | M |
+| GET `/platform/organizations?status=` | PA | Review queue | 403 | | M |
+| POST `/platform/organizations/{id}/decision` | PA | `approve`, `reject`, `suspend`, `reinstate` with reason. Approval seeds role templates | 403, 409 invalid transition | `organization.approved`, `organization.rejected`, `organization.suspended`, `organization.reinstated` | M |
+| GET `/platform/audit-logs` | PA | Platform-level and cross-organization audit | 403 | | S |
+| POST, PATCH `/platform/organization-categories` | PA | Manage lookup | 403, 409 duplicate | `category.created`, `category.updated` | S |
+| PATCH `/platform/profiles/{id}/status` | PA | Disable or enable an account | 403, 404 unknown profile | `profile.disabled`, `profile.enabled` | S |
+
+### 2.2 Public
+
+Public routes are read-only, use `public()`, and write no audit row.
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/public/organization-categories` | P | Category list | | | S |
+| GET `/public/organizations` | P | Approved organizations. Fixed field set | | | S |
+| GET `/public/organizations/{slug}` | P | One approved organization | 404 if not approved | | S |
+| GET `/public/organizations/{slug}/events` | P | Published events. Excludes drafts, cancelled optional | 404 | | S |
+| GET `/public/organizations/{slug}/events/{event_id}` | P | One published event with ticket types (name, price, availability flag). No counts of registrants | 404 | | S |
+
+### 2.3 Organization, memberships, roles
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/organizations/{org}` | M, or Owner while not approved | Organization detail | 404 | | M |
+| PATCH `/organizations/{org}` | `org.settings.manage` | Edit name, description | 403, 422 | `organization.updated` | M |
+| POST `/organizations/{org}/memberships` | U | Request to join (self only, body empty) | 404 not approved, 409 already member | `membership.requested` | M |
+| GET `/organizations/{org}/memberships` | `members.view` | List members and requests | 403 | | M |
+| POST `/organizations/{org}/memberships/{id}/decision` | `members.manage` | `approve`, `reject`, `suspend`, `reinstate`, `remove` | 403 owner protected, 409 invalid transition | `membership.approved`, `membership.rejected`, `membership.suspended`, `membership.reinstated`, `membership.removed` | M |
+| POST `/organizations/{org}/memberships/me/leave` | M | Leave (not owner) | 409 owner | `membership.left` | M |
+| PUT `/organizations/{org}/memberships/{id}/roles` | `roles.manage` | Replace the role set of a membership | 403 escalation, 404 foreign role | `membership.roles_changed` | M |
+| POST `/organizations/{org}/ownership-transfer` | Owner | Transfer to an active member | 403 not owner, 409 | `organization.ownership_transferred` | S |
+| GET `/permissions` | U | Catalog | | | M |
+| GET `/organizations/{org}/roles` | M | List roles | | | M |
+| POST `/organizations/{org}/roles` | `roles.manage` | Create role | 422 unknown permission | `role.created` | M |
+| PATCH `/organizations/{org}/roles/{id}` | `roles.manage` | Rename, replace permission set | 403 subset rule, 403 owner role | `role.updated` | M |
+| POST `/organizations/{org}/roles/{id}/archive` | `roles.manage` | Archive | 409 owner role | `role.archived` | M |
+| POST `/organizations/{org}/invitations` | `team.invite` | Create invitation, returns a copyable link once | 422, 409 pending exists | `invitation.created` | S |
+| GET `/organizations/{org}/invitations` | `team.invite` | List (no tokens) | 403 | | S |
+| POST `/organizations/{org}/invitations/{id}/revoke` | `team.invite` | Revoke | 409 not pending | `invitation.revoked` | S |
+| POST `/invitations/accept` | U | Body `{token}`. Resolves the invitation by hash. Email must match the verified JWT email | 404 for unknown, expired, revoked, used, or email mismatch (one body) | `invitation.accepted` | S |
+
+### 2.4 Events and registrations
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/organizations/{org}/events` | M (drafts need `events.manage`) | List | | | M |
+| POST `/organizations/{org}/events` | `events.manage` | Create draft | 403, 422 | `event.created` | M |
+| GET `/organizations/{org}/events/{event}` | M | Detail (draft needs `events.manage`) | 404 foreign | | M |
+| PATCH `/organizations/{org}/events/{event}` | `events.manage` | Edit draft or published fields that allow it | 403, 404 foreign, 409 locked field | `event.updated` | M |
+| POST `/organizations/{org}/events/{event}/publish` | `events.publish` | Publish | 403, 409 no ticket type, wrong state | `event.published` | M |
+| POST `/organizations/{org}/events/{event}/cancel` | `events.manage` | Cancel with reason | 403, 409 | `event.cancelled` | M |
+| GET `/organizations/{org}/events/{event}/ticket-types` | M | List ticket types | 404 foreign | | M |
+| POST `/organizations/{org}/events/{event}/ticket-types` | `events.manage` | Price and capacity | 403, 409 after registrations exist | `ticket_type.created` | M |
+| POST `/organizations/{org}/events/{event}/registrations` | M | Register. Body `{ticket_type_id}` only | 409 `event_full`, `already_registered`, 409 not published | `registration.created` | M |
+| GET `/organizations/{org}/events/{event}/registrations` | `registrations.view` | List | 403 | | M |
+| POST `/organizations/{org}/registrations/{id}/cancel` | Registrant, or `events.manage` | Cancel | 404, 409 invalid transition | `registration.cancelled` | M |
+| POST `/organizations/{org}/registrations/{id}/ticket` | Registrant | Issue or rotate ticket, returns the token once | 404, 409 not confirmed | `ticket.issued` | M |
+
+### 2.5 Payments
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/organizations/{org}/registrations/{id}/payment-intent` | Registrant, or `payments.verify` | Status and amount snapshot | 404 | | S |
+| POST `/organizations/{org}/payment-intents/{id}/attempts` | Registrant | Multipart: proof file and optional reference | 404, 413, 415, 409 open attempt exists | `payment.attempt_submitted` | S |
+| GET `/organizations/{org}/payment-attempts?status=open` | `payments.verify` | Review queue | 403 | | S |
+| POST `/organizations/{org}/payment-attempts/{id}/proof-url` | Submitter, or `payments.verify` | Signed URL for the proof | 404 | `payment.proof_url_issued` | S |
+| POST `/organizations/{org}/payment-attempts/{id}/decision` | `payments.verify` | Body `{decision, reason?}`. Atomic: intent, registration, ticket, income | 403 `self_approval_not_allowed`, 409 `payment_already_decided` | `payment.verified`, `payment.rejected` | S |
+| POST `/organizations/{org}/payment-intents/{id}/simulate` | `payments.verify` | Development simulation only. Absent unless `ENABLE_DEVELOPMENT_SIMULATION` and not production | 404 when disabled | `payment.simulated` | C |
+
+### 2.6 Attendance
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| POST `/organizations/{org}/events/{event}/check-ins` | `attendance.scan` | Body `{token}` | 404 `ticket_not_found`, 409 `ticket_already_used`, 429 | `checkin.recorded` (success only) | M |
+| POST `/organizations/{org}/check-ins/{id}/reversal` | `attendance.reverse` | Body `{reason}` | 403, 409 already reversed | `checkin.reversed` | S |
+| GET `/organizations/{org}/events/{event}/attendance` | `attendance.view` | List and counts | 403 | | M |
+
+### 2.7 Finance
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/organizations/{org}/finance/categories` | `finance.view` | List categories | 403 | | M |
+| POST `/organizations/{org}/finance/categories` | `finance.record` | Create category | 403, 409 duplicate | `finance_category.created` | M |
+| GET `/organizations/{org}/finance/transactions` | `finance.view` | List with approval state | 403 | | M |
+| POST `/organizations/{org}/finance/transactions` | `finance.record` | Multipart or JSON: `kind` (income or expense), `category_id`, `amount_minor`, `occurred_on`, `description`, optional receipt file. Currency taken from the organization | 403, 422, 413, 415 | `finance.transaction_recorded` | M |
+| POST `/organizations/{org}/finance/transactions/{id}/approval` | `finance.approve_expense` | `{decision, reason?}` for an expense | 403 own expense, 409 already decided, 409 not an expense | `finance.expense_approved`, `finance.expense_rejected` | M |
+| POST `/organizations/{org}/finance/transactions/{id}/adjustments` | `finance.adjust` | `{effect, amount_minor, reason}` | 403, 409 target not adjustable, 409 exceeds original | `finance.adjustment_recorded` | M |
+| POST `/organizations/{org}/finance/transactions/{id}/receipt-url` | `finance.view` | Signed URL | 404 | `finance.receipt_url_issued` | M |
+| GET `/organizations/{org}/finance/summary` | `finance.view` | Cashbook balance and totals by category | 403 | | M |
+
+No PUT, PATCH, or DELETE route exists for `financial_transactions`. Corrections use the `adjustments` route, which appends a new row.
+
+### 2.8 Documents, announcements, audit
+
+| Method and path | Auth | Purpose | Key errors | Audit | Pri |
+|---|---|---|---|---|---|
+| GET `/organizations/{org}/documents` | M (filtered by access level) | List metadata | | | M |
+| POST `/organizations/{org}/documents` | `documents.upload` | Multipart upload | 403, 413, 415 | `document.uploaded` | M |
+| POST `/organizations/{org}/documents/{id}/access-url` | M, subject to access level | Signed URL `{url, expires_at}` | 404 no access | `document.access_url_issued` | M |
+| PATCH `/organizations/{org}/documents/{id}` | `documents.manage` | Title, access level | 403, 404 | `document.updated` | S |
+| POST `/organizations/{org}/documents/{id}/archive` | `documents.manage` | Logical delete | 403, 404, 409 already archived | `document.archived` | M |
+| GET `/organizations/{org}/announcements` | M | List | | | C |
+| POST `/organizations/{org}/announcements` | `announcements.manage` | Create | 403 | `announcement.created` | C |
+| POST `/organizations/{org}/announcements/{id}/archive` | `announcements.manage` | Archive | 403, 404, 409 already archived | `announcement.archived` | C |
+| GET `/organizations/{org}/audit-logs` | `audit.view` | Filter by action, date, actor | 403 | | M |
+
+No PUT, PATCH, or DELETE route exists for `audit_logs`. The only audit route is the read-only GET above and the platform GET in section 2.1.
+
+### 2.9 Delivered by `04-organization-tenancy`
+
+All routes sit under `/api/v1`. List routes return a JSON array. Access by status: `ORGANIZATION_STATUS_ACCESS.md`.
+
+| Method and path | Access kind | Rate limit name | Body | Result |
+|---|---|---|---|---|
+| POST `/organizations` | `authenticated` | `orgs.create` (write) | `OrganizationCreate` | 201 `OrganizationModel`. Status `pending`, caller becomes owner. Audit `organization.registered`, `organization.owner_assigned` |
+| GET `/organization-categories` | `authenticated` | `orgs.categories` (read) | none | Active categories: `id`, `code`, `label`. This is an authenticated read route, added for the application form (D-1). The earlier public route `/public/organization-categories` stays planned |
+| GET `/me/organizations` | `authenticated` | `orgs.mine` (read) | none | Caller's active memberships with status, plus `is_platform_admin` |
+| GET `/organizations/{organization_id}` | `member` (status readable) | `orgs.get` (read) | none | `OrganizationOwnerModel` for the owner (adds `status_reason`), otherwise `OrganizationModel` |
+| PATCH `/organizations/{organization_id}` | `owner` (active only) | `orgs.update` (write) | `OrganizationUpdate` (`name`, `description`, at least one) | `OrganizationOwnerModel`. No audit row yet (gap in `DATABASE_SCHEMA.md` 4.2) |
+| POST `/organizations/{organization_id}/ownership-transfer` | `owner` (active only) | `orgs.transfer` (write) | `OwnershipTransfer` (target user) | `OrganizationOwnerModel`. Audit `organization.ownership_transferred` |
+| GET `/platform/organizations?status=&limit=&offset=` | `platform_admin` | `platform.orgs.list` (read) | none | `OrganizationAdminModel[]`, `limit` 1 to 100 |
+| POST `/platform/organizations/{organization_id}/decision` | `platform_admin` | `platform.orgs.decide` (write) | `DecisionRequest` (`decision`, `reason`) | `OrganizationAdminModel`. Audit `organization.approved`, `.rejected`, `.suspended`, `.reinstated` |
+| GET `/public/organizations?limit=&offset=` | `public` | none (D-2) | none | `PublicOrganization[]`, `limit` 1 to 50 |
+| GET `/public/organizations/{slug}` | `public` | none (D-2) | none | `PublicOrganization`, 404 unless approved |
+
+Not delivered here: `/organizations/{org}/memberships`, roles, invitations, and the platform category routes. The `PATCH /organizations/{org}` row in section 2.3 (permission `org.settings.manage`) is realized as the owner-only route above until roles exist.
+
+All bodies use `extra="forbid"`. A foreign or unknown organization ID, an invalid UUID, and a non-active membership all return the same 404 `not_found`.
+
+New error codes:
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `organization_not_operational` | Active member or owner calls an active-only or owner route while the organization is `pending`, `rejected`, or `suspended`. The guard runs before the owner check. |
+| 403 | `forbidden` | Caller is not a Platform Administrator on `/platform`, or a non-owner member on an owner route of an approved organization. |
+| 404 | `not_found` | Unknown, foreign, or inaccessible organization, or unapproved public slug. |
+| 409 | `slug_taken` | Slug already used (case-insensitive). |
+| 409 | `pending_limit_reached` | Creator already has three pending applications. |
+| 409 | `invalid_transition` | Decision not allowed from the current status. |
+| 409 | `invalid_transfer_target` | Transfer target is the caller. |
+| 422 | `validation_error` | Invalid field, unknown field, or missing `reason` for `reject` or `suspend`. |
+
+An unknown or non-active transfer target returns 404 `not_found` (D-9).
+
+## 3. Cross-cutting API tests
+
+| Test | Expectation |
+|---|---|
+| Route table walk | Every route declares an authorization dependency (NFR-SEC-2) |
+| Platform route walk | Every route under `/api/v1/platform/` uses `platform_admin()`. An organization owner and a normal user get 403. |
+| No mutation of ledgers | No route with method PUT, PATCH, or DELETE targets `financial_transactions` or `audit_logs` |
+| Unknown field in any body | 422 for every write endpoint (NFR-SEC-4) |
+| Foreign organization on every `{org}` route | 404 |
+| Foreign child object on every `{id}` route | 404 |
+| Expired, forged, wrong-audience, `alg=none` token | 401 |
+| Error body | Contains `request_id`, no stack, no SQL |
+| Rate limits (when mechanism approved) | 429 on scan and URL issuance after the limit |
+
+## 4. Out of the API on purpose
+
+Setting `is_platform_admin`, editing or deleting financial transactions or audit logs, setting a price or payment status from the client, listing storage objects, returning storage paths, reading another user's ticket token.
