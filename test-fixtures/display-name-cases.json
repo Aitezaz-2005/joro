@@ -1,0 +1,31 @@
+{
+  "description": "Shared Display_Name cases for Property 5. Used by backend (pytest) and frontend (Vitest) tests. A string case is accepted iff valid is true, and the accepted value equals expected. Strings with control characters use JSON escapes. Cases avoid characters where Python str.strip and JS String.trim differ.",
+  "stringCases": [
+    { "name": "simple", "input": "Aisha Khan", "valid": true, "expected": "Aisha Khan" },
+    { "name": "trims outer spaces", "input": "  Aisha  ", "valid": true, "expected": "Aisha" },
+    { "name": "trims outer newline", "input": "\nAisha\n", "valid": true, "expected": "Aisha" },
+    { "name": "keeps inner spaces", "input": "A  B", "valid": true, "expected": "A  B" },
+    { "name": "single character", "input": "A", "valid": true, "expected": "A" },
+    { "name": "exactly 80 ascii", "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": true, "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    { "name": "81 ascii", "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false },
+    { "name": "80 code points outside the BMP", "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "valid": true, "expected": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀" },
+    { "name": "81 code points outside the BMP", "input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "valid": false },
+    { "name": "non-latin letters", "input": "علی احمد", "valid": true, "expected": "علی احمد" },
+    { "name": "empty", "input": "", "valid": false },
+    { "name": "only spaces", "input": "     ", "valid": false },
+    { "name": "only newline", "input": "\n", "valid": false },
+    { "name": "inner newline", "input": "A\nB", "valid": false },
+    { "name": "inner tab", "input": "A\tB", "valid": false },
+    { "name": "inner NUL", "input": "A\u0000B", "valid": false },
+    { "name": "inner DEL", "input": "A\u007fB", "valid": false },
+    { "name": "inner C1 control", "input": "A\u0085B", "valid": false },
+    { "name": "inner escape", "input": "A\u001bB", "valid": false }
+  ],
+  "nonStringCases": [
+    { "name": "number", "input": 123 },
+    { "name": "null", "input": null },
+    { "name": "boolean", "input": true },
+    { "name": "list", "input": ["Aisha"] },
+    { "name": "object", "input": { "name": "Aisha" } }
+  ]
+}

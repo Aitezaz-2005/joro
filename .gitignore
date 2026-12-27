@@ -1,0 +1,59 @@
+# Environment files (keep examples)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.pip-cache/
+
+# Build output
+dist/
+build/
+frontend/dist/
+.vite/
+
+# Test reports and coverage
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+junit*.xml
+test-results/
+reports/
+
+# Playwright artifacts
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

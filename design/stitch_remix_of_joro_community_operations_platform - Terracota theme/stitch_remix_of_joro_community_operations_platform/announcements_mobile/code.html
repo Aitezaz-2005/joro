@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Announcements (Mobile) — Joro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#1D4ED8',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#1D4ED8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E3A8A',
+        'light-secondary': '#334155',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-tertiary': '#0F766E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#CCFBF1',
+        'light-on-tertiary-container': '#134E4A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F8FA',
+        'light-on-background': '#0F1C3F',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E8ECF2',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F2F6',
+        'light-surface-container-high': '#E6E9F0',
+        'light-surface-container-highest': '#DCE1EA',
+        'light-on-surface': '#0F1C3F',
+        'light-surface-variant': '#E6E9F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E6EE',
+        'light-inverse-surface': '#0F1C3F',
+        'light-inverse-on-surface': '#F7F8FA',
+        'light-inverse-primary': '#93C5FD',
+        'light-shadow': '#0F1C3F',
+        'light-scrim': '#0F1C3F',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#0F1C3F',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#DBEAFE',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#334155',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-tertiary': '#5EEAD4',
+        'dark-on-tertiary': '#042F2E',
+        'dark-tertiary-container': '#115E59',
+        'dark-on-tertiary-container': '#CCFBF1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#111827',
+        'dark-surface-dim': '#0B1120',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#090E1A',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#182235',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#273549',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#273549',
+        'dark-inverse-surface': '#F1F5F9',
+        'dark-inverse-on-surface': '#0F1C3F',
+        'dark-inverse-primary': '#1D4ED8',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="bg-light-surface border-b border-light-outline-variant px-md py-sm flex items-center justify-between gap-sm">
+      <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html" class="flex items-center gap-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+        <div class="w-[32px] h-[32px] rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="8" cy="12" r="4" stroke="currentColor" stroke-width="2.2"></circle>
+            <circle cx="16" cy="12" r="4" stroke="currentColor" stroke-width="2.2"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-body text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Nordic Robotics</span>
+          <span class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Org workspace</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <a href="../discover-orgs-mobile/DiscoverOrgsMobile.html" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-on-background px-xs py-xs rounded-sm">
+          <span data-design-text-token="label-sm">Discover</span>
+        </a>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Create event" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        </button>
+      </div>
+    </header>
+
+    <nav aria-label="Organization sections" class="bg-light-surface border-b border-light-outline-variant px-md py-xs flex items-center gap-xs overflow-x-auto">
+      <a href="../organization-dashboard/OrganizationDashboard.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Overview</a>
+      <a href="../org-members-mobile/OrgMembersMobile.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Members</a>
+      <a href="../org-events-mobile/OrgEventsMobile.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Events</a>
+      <a href="../org-attendance-mobile/OrgAttendanceMobile.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Attendance</a>
+      <a href="../org-finances-mobile/OrgFinancesMobile.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Finances</a>
+      <a href="../org-documents-mobile/OrgDocumentsMobile.html" class="px-sm py-xs rounded text-light-on-surface-variant font-body text-label-md whitespace-nowrap">Documents</a>
+      <a href="../org-announcements-mobile/OrgAnnouncementsMobile.html" aria-current="page" class="px-sm py-xs rounded bg-light-primary-container text-light-on-primary-container font-body text-label-md whitespace-nowrap">Announcements</a>
+    </nav>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Announcements</h1>
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-xs min-h-[40px] px-sm py-xs rounded bg-light-surface text-light-on-surface border border-light-outline-variant font-body text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
+          <span data-design-text-token="label-md">New</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-sm">
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-md flex flex-col gap-xs">
+          <div class="flex items-start justify-between gap-sm">
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Spring General Assembly Agenda</span>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-body text-label-sm whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm">Published</span>
+            </span>
+          </div>
+          <span class="font-body text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">10 Feb 2026 · All members (342)</span>
+          <p class="font-body text-body-md text-light-on-surface-variant pt-xs" data-design-text-token="body-md">
+            The 2026 budget proposal and core team nominations are now in Documents.
+          </p>
+        </article>
+
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-md flex flex-col gap-xs">
+          <div class="flex items-start justify-between gap-sm">
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Maker Studio Keycard Renewal</span>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-body text-label-sm whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">shield_person</span>
+              <span data-design-text-token="label-sm">Core team</span>
+            </span>
+          </div>
+          <span class="font-body text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">04 Feb 2026 · Core team (14)</span>
+          <p class="font-body text-body-md text-light-on-surface-variant pt-xs" data-design-text-token="body-md">
+            Complete the updated lab safety acknowledgment before Friday.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <!-- Official Blue Minimal Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface px-md py-lg mt-auto">
+      <div class="flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html" class="flex items-center gap-xs text-light-on-surface hover:text-light-primary transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" class="w-4 h-4 text-light-primary" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="14" height="14" rx="3.5" fill="currentColor" opacity="0.22"></rect>
+              <rect x="11" y="11" width="14" height="14" rx="3.5" fill="currentColor"></rect>
+            </svg>
+            <span class="font-display font-bold text-title-sm tracking-tight" data-design-text-token="title-sm">Joro</span>
+          </a>
+          <span class="font-body text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">© 2026 Joro Operations Inc.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-md gap-y-xs font-body text-label-sm text-light-on-surface-variant">
+          <a href="../discover-orgs-mobile/DiscoverOrgsMobile.html" class="hover:text-light-primary transition-colors">Discover</a>
+          <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html#how-it-works" class="hover:text-light-primary transition-colors">How it works</a>
+          <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html#pricing" class="hover:text-light-primary transition-colors">Pricing</a>
+          <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html#terms" class="hover:text-light-primary transition-colors">Terms</a>
+          <a href="../public-landing-minimal-textured/PublicLandingMinimalTextured.html#privacy" class="hover:text-light-primary transition-colors">Privacy</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+
+</body></html>

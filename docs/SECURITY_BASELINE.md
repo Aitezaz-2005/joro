@@ -42,6 +42,11 @@ Applies to every stage. A stage is not complete until its relevant items pass.
 - Deny by default. Routes declare required permission explicitly, and a test fails if a route has no authorization dependency.
 - Suspended or unapproved organizations cannot operate, and their public pages are hidden.
 
+## 3.1 Public routes and the per-user rate limit (D-2)
+Every authenticated route uses the per-user `rate_limit` dependency. The `/api/v1/public` routes have no user, so they use no counter. Abuse is bounded by a page size of at most 50, read-only access to the `public_organizations` view, and platform edge limits. This deviates from the rule that every GET is rate limited per user, and it is accepted for the demonstration. Revisit with an IP-based limiter before real exposure.
+
+Public routes run as `app_authenticated` with empty claims, so RLS returns no rows from tenant tables and only the view is readable (D-10). They return only the approved Public_Fields and return the same 404 for unknown and non-approved organizations. See `ORGANIZATION_STATUS_ACCESS.md`.
+
 ## 4. Sensitive actions that must be audited
 Organization registration, approval, rejection, suspension. Membership approval and removal. Core-team invitation sent, accepted, revoked. Role create, update, delete, and assignment. Permission changes. Event publish, cancel. Payment proof submitted, verified, rejected. Check-in and check-in reversal. Income and expense creation, approval, rejection, adjustment. Document upload, access grant, deletion. Platform Administrator actions. Ownership transfer.
 

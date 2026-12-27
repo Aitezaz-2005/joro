@@ -1,0 +1,506 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Extract the permission catalog from `docs/RBAC_MATRIX.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195852121
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195871121
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195938346
+      }
+    ],
+    "1.2 Check permission codes named in `requirements.md` and `design.md` against the catalog": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195852537
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195946117
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196038614
+      }
+    ],
+    "1.3 Add the exact audit-view permission code to Requirement 8.8": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195852732
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195948829
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196040106
+      }
+    ],
+    "1.4 Check every permission code in `API_PLAN.md` against the catalog": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195853451
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195959202
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196040718
+      }
+    ],
+    "2.1 Check topics 1 to 4 (authentication, JWT, tenant resolution, authorization)": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195853652
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196089703
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196770604
+      }
+    ],
+    "2.2 Check topics 5 to 7 (RLS, role resolution, private files)": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195853902
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196776113
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196860258
+      }
+    ],
+    "2.3 Check topics 8 to 11 (audit, adjustment, QR, payments)": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195854128
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196867504
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196949067
+      }
+    ],
+    "2.4 Check topics 12 to 15 (environments, errors, logging, backup)": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195854340
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196955105
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197038833
+      }
+    ],
+    "2.5 Check terminology and scope statements across all six documents": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195854544
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197047213
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197135221
+      }
+    ],
+    "3.1 Confirm the table list matches Requirement 16.1": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195854707
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195871614
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195937275
+      }
+    ],
+    "3.2 Confirm each table has the nine required attributes": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195854874
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195962328
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196041096
+      }
+    ],
+    "3.3 Confirm invariants are specified": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855096
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196090261
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196770162
+      }
+    ],
+    "3.4 Confirm seed policy": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855261
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196776655
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196859225
+      }
+    ],
+    "4.1 Check `API_PLAN.md` structure": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855427
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196091145
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196769470
+      }
+    ],
+    "4.2 Check `STORAGE_SECURITY.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855619
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195962699
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196041310
+      }
+    ],
+    "4.3 Check the negative case catalogue in `THREAT_MODEL.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855790
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195873710
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195937890
+      }
+    ],
+    "4.4 Check threats and residual risks in `THREAT_MODEL.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195855955
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196052969
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196084101
+      }
+    ],
+    "5. Checkpoint - Consistency review of documents": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195856196
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200793895
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798202520850
+      }
+    ],
+    "6.1 Create a decision register section in `docs/ARCHITECTURE_DECISIONS.md` for P-1 to P-9": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195856379
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197146726
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197213483
+      }
+    ],
+    "6.2 Add rows for D-01, D-03, D-06, D-07, S-1, S-2 to the same register": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195856560
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197219784
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197466994
+      }
+    ],
+    "6.3 Reconcile the register with `design.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195856726
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197475950
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798198219938
+      }
+    ],
+    "6.4 Present the register to the user for confirmation": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195856908
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798198229829
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200614462
+      }
+    ],
+    "7.1 Add a traceability table to `docs/THREAT_MODEL.md` (new section) or a new `docs/TRACEABILITY.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195857087
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798198229025
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798198574414
+      }
+    ],
+    "7.2 Check traceability for gaps": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195857311
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200623185
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200724287
+      }
+    ],
+    "7.3 Add an implementation-handoff checklist": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195857480
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200623627
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200725013
+      }
+    ],
+    "7.4 Add the quality-gate and performance statements to the handoff": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195857641
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200732334
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200786004
+      }
+    ],
+    "8. Final checkpoint - Spec complete, stop before implementation": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798195858082
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798202531233
+      },
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798202543990
+      }
+    ],
+    "1. Verify permission codes and fix Requirement 8.8": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196040845
+      }
+    ],
+    "4. Verify `API_PLAN.md`, `STORAGE_SECURITY.md`, and `THREAT_MODEL.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196769731
+      }
+    ],
+    "3. Verify `DATABASE_SCHEMA.md`": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798196859866
+      }
+    ],
+    "2. Verify `ARCHITECTURE.md` against the requirements": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798197135667
+      }
+    ],
+    "6. Record pending decisions for user confirmation": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200615102
+      }
+    ],
+    "7. Add traceability and the implementation handoff": [
+      {
+        "executionId": "664828b0-11fd-4304-a99b-50e7e02f78e6",
+        "chatSessionId": "sess_06c7d5e4-3fc7-4c38-af91-58e7eed23d99",
+        "timestamp": 1798200786485
+      }
+    ]
+  }
+}

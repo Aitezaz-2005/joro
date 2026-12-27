@@ -1,0 +1,421 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Your Account — Joro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#1D4ED8',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#1D4ED8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E3A8A',
+        'light-secondary': '#334155',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-tertiary': '#0F766E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#CCFBF1',
+        'light-on-tertiary-container': '#134E4A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F8FA',
+        'light-on-background': '#0F1C3F',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E8ECF2',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F2F6',
+        'light-surface-container-high': '#E6E9F0',
+        'light-surface-container-highest': '#DCE1EA',
+        'light-on-surface': '#0F1C3F',
+        'light-surface-variant': '#E6E9F0',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E6EE',
+        'light-inverse-surface': '#0F1C3F',
+        'light-inverse-on-surface': '#F7F8FA',
+        'light-inverse-primary': '#93C5FD',
+        'light-shadow': '#0F1C3F',
+        'light-scrim': '#0F1C3F',
+        'dark-primary': '#93C5FD',
+        'dark-on-primary': '#0F1C3F',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#DBEAFE',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#334155',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-tertiary': '#5EEAD4',
+        'dark-on-tertiary': '#042F2E',
+        'dark-tertiary-container': '#115E59',
+        'dark-on-tertiary-container': '#CCFBF1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#111827',
+        'dark-surface-dim': '#0B1120',
+        'dark-surface-bright': '#1E293B',
+        'dark-surface-container-lowest': '#090E1A',
+        'dark-surface-container-low': '#111827',
+        'dark-surface-container': '#182235',
+        'dark-surface-container-high': '#1E293B',
+        'dark-surface-container-highest': '#273549',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-variant': '#1E293B',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#273549',
+        'dark-inverse-surface': '#F1F5F9',
+        'dark-inverse-on-surface': '#0F1C3F',
+        'dark-inverse-primary': '#1D4ED8',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <script>
+    tailwind.config = {
+      ...tailwind.config,
+      theme: {
+        ...tailwind.config.theme,
+        extend: {
+          ...tailwind.config.theme.extend,
+          colors: {
+            ...tailwind.config.theme.extend.colors,
+            "accent": "#C2410C",
+            "light-primary": "#C2410C",
+            "light-on-primary": "#FFFFFF",
+            "light-primary-container": "#FFEDD5",
+            "light-on-primary-container": "#7C2D12",
+            "light-tertiary": "#0F766E",
+            "light-on-tertiary": "#FFFFFF",
+            "light-tertiary-container": "#CCFBF1",
+            "light-on-tertiary-container": "#134E4A",
+            "light-background": "#FBF8F5",
+            "light-on-background": "#1F1714",
+            "light-surface": "#FFFFFF",
+            "light-on-surface": "#1F1714",
+            "light-surface-container-low": "#FBF8F5",
+            "light-surface-container": "#F3EDE6",
+            "light-surface-container-high": "#EAE1D7",
+            "light-on-surface-variant": "#574C47",
+            "light-outline": "#857770",
+            "light-outline-variant": "#E6DDD5"
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .bg-grid-depth {
+      background-image:
+        linear-gradient(to right, rgba(194, 65, 12, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(194, 65, 12, 0.055) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-background font-body antialiased min-h-[1024px] flex flex-col relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="pointer-events-none fixed inset-0 bg-gradient-to-b from-light-primary-container/65 via-light-surface-container-low to-light-surface" aria-hidden="true"></div>
+  <div class="pointer-events-none fixed inset-0" style="background: radial-gradient(ellipse 72% 54% at 50% 14%, rgba(255, 237, 213, 0.92) 0%, rgba(204, 251, 241, 0.34) 46%, transparent 78%);" aria-hidden="true"></div>
+  <div class="pointer-events-none fixed inset-0 bg-grid-depth" style="-webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, #000 42%, transparent 100%); mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, #000 42%, transparent 100%);" aria-hidden="true"></div>
+
+  <!-- Minimal Distraction-Free Signup Header -->
+  <header class="relative z-30 bg-transparent">
+    <div class="max-w-5xl mx-auto px-md md:px-xl py-md flex items-center justify-between gap-md">
+      <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html" class="inline-flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+        <span class="inline-flex items-center justify-center w-[32px] h-[32px] rounded-sm bg-light-primary text-light-on-primary" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="9.5" cy="12" r="5.5"></circle>
+            <circle cx="14.5" cy="12" r="5.5"></circle>
+          </svg>
+        </span>
+        <span class="font-display text-headline-md text-light-on-background" data-design-text-token="headline-md">Joro</span>
+      </a>
+
+      <div class="flex items-center gap-sm">
+        <span class="hidden sm:inline font-body text-body-md text-light-on-surface-variant">Already have an account?</span>
+        <a href="../organization-dashboard-orange/OrganizationDashboard.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center min-h-[40px] px-md py-sm rounded-sm bg-light-surface/80 text-light-on-background border border-light-outline-variant font-label text-label-md hover:bg-light-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <span data-design-text-token="label-md">Sign in</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-md py-xl">
+    <div class="w-full max-w-md bg-light-surface border border-light-outline-variant rounded-lg p-xl shadow-[0_20px_50px_rgba(31,23,20,0.08)] flex flex-col gap-lg">
+
+      <!-- Loading State -->
+      <div id="view-loading" hidden class="flex flex-col gap-md" aria-busy="true">
+        <div class="h-7 w-2/3 rounded-xs bg-light-surface-container animate-pulse"></div>
+        <div class="h-4 w-full rounded-xs bg-light-surface-container animate-pulse"></div>
+        <div class="h-11 w-full rounded-sm bg-light-surface-container animate-pulse"></div>
+        <div class="h-11 w-full rounded-sm bg-light-surface-container animate-pulse"></div>
+        <div class="h-11 w-full rounded-sm bg-light-surface-container animate-pulse"></div>
+      </div>
+
+      <!-- Permission-Denied State -->
+      <div id="view-denied" hidden class="flex flex-col gap-md text-center items-center py-md" role="alert">
+        <div class="w-12 h-12 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-title text-title-lg text-light-on-background">Invitation required</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            This organization restricts new accounts to approved email addresses or personal invite links.
+          </p>
+        </div>
+        <button type="button" data-state-btn="normal" class="min-h-[44px] px-lg rounded-sm bg-light-primary text-light-on-primary font-label text-label-md">Back to sign up</button>
+      </div>
+
+      <!-- Confirmation State -->
+      <div id="view-confirm" hidden class="flex flex-col gap-md text-center items-center py-md" role="status">
+        <div class="w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-title text-title-lg text-light-on-background">Your account is ready</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Welcome to Joro, Alex. You can now submit your membership application to Nordic Robotics.
+          </p>
+        </div>
+        <a href="../org-public-profile-orange/OrgPublicProfileDesktop.html" class="w-full min-h-[44px] rounded-sm bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center justify-center">Continue to membership application</a>
+      </div>
+
+      <!-- Normal / Empty / Validation Error Form -->
+      <div id="view-form-wrap" class="flex flex-col gap-md">
+        <div class="flex flex-col gap-xs text-center">
+          <h1 class="font-display text-headline-lg text-light-on-background" data-design-text-token="headline-lg">Create your account</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-balance">
+            Join local communities and keep your event tickets in one place.
+          </p>
+        </div>
+
+        <div id="signup-error-banner" hidden class="p-sm rounded-sm bg-light-error-container text-light-on-error-container border border-light-error/20 flex items-start gap-xs" role="alert">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+          <span class="font-body text-body-md">Please enter a valid email address and a password with at least 8 characters.</span>
+        </div>
+
+        <form id="signup-form" class="flex flex-col gap-md" novalidate>
+          <div class="flex flex-col gap-xs">
+            <label for="su-name" class="font-label text-label-md text-light-on-background">Full name</label>
+            <input id="su-name" type="text" value="Alex Rivera" placeholder="Alex Rivera" class="min-h-[44px] px-md rounded-sm border border-light-outline-variant bg-light-surface font-body text-body-md">
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="su-email" class="font-label text-label-md text-light-on-background">Email address</label>
+            <input id="su-email" type="email" value="alex.rivera@example.org" placeholder="you@example.org" class="min-h-[44px] px-md rounded-sm border border-light-outline-variant bg-light-surface font-body text-body-md">
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <label for="su-password" class="font-label text-label-md text-light-on-background">Password</label>
+              <span class="font-label text-label-sm text-light-on-surface-variant">8+ characters</span>
+            </div>
+            <div class="relative">
+              <input id="su-password" type="password" value="••••••••••" placeholder="Create a password" class="w-full min-h-[44px] pl-md pr-12 rounded-sm border border-light-outline-variant bg-light-surface font-body text-body-md">
+              <button type="button" id="toggle-pw" aria-label="Show password" class="absolute right-2 top-1/2 -translate-y-1/2 w-[36px] h-[36px] inline-flex items-center justify-center text-light-on-surface-variant hover:text-light-on-background">
+                <span id="toggle-pw-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full min-h-[44px] rounded-sm bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+            Create account
+          </button>
+
+          <p class="font-label text-label-sm text-light-on-surface-variant text-center">
+            By continuing, you agree to our
+            <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html#terms" class="text-light-primary hover:underline">Terms</a>
+            and
+            <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html#privacy" class="text-light-primary hover:underline">Privacy Policy</a>.
+          </p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimal Auth Footer -->
+  <footer class="relative z-10 border-t border-light-outline-variant bg-light-surface-container-low/80 py-md">
+    <div class="max-w-5xl mx-auto px-md md:px-xl flex flex-col sm:flex-row items-center justify-between gap-sm">
+      <div class="flex flex-wrap items-center gap-x-md gap-y-xs font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+        <span>© 2026 Joro</span>
+        <span class="text-light-outline-variant" aria-hidden="true">·</span>
+        <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html#terms" class="hover:text-light-on-background transition-colors duration-state-change">Terms</a>
+        <span class="text-light-outline-variant" aria-hidden="true">·</span>
+        <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html#privacy" class="hover:text-light-on-background transition-colors duration-state-change">Privacy</a>
+        <span class="text-light-outline-variant" aria-hidden="true">·</span>
+        <a href="../public-landing-minimal-terracotta/PublicLandingMinimalTerracotta.html#faq" class="hover:text-light-on-background transition-colors duration-state-change">Help</a>
+      </div>
+
+      <div class="inline-flex flex-wrap items-center gap-xs p-1 rounded-sm border border-light-outline-variant bg-light-surface w-fit" role="group" aria-label="Preview screen state">
+        <button type="button" data-state-btn="normal" aria-pressed="true" class="state-btn px-sm py-xs rounded-xs bg-light-primary text-light-on-primary font-label text-label-sm">Normal</button>
+        <button type="button" data-state-btn="loading" aria-pressed="false" class="state-btn px-sm py-xs rounded-xs text-light-on-surface-variant hover:text-light-on-background font-label text-label-sm">Loading</button>
+        <button type="button" data-state-btn="empty" aria-pressed="false" class="state-btn px-sm py-xs rounded-xs text-light-on-surface-variant hover:text-light-on-background font-label text-label-sm">Empty</button>
+        <button type="button" data-state-btn="error" aria-pressed="false" class="state-btn px-sm py-xs rounded-xs text-light-on-surface-variant hover:text-light-on-background font-label text-label-sm">Error</button>
+        <button type="button" data-state-btn="denied" aria-pressed="false" class="state-btn px-sm py-xs rounded-xs text-light-on-surface-variant hover:text-light-on-background font-label text-label-sm">Denied</button>
+        <button type="button" data-state-btn="confirm" aria-pressed="false" class="state-btn px-sm py-xs rounded-xs text-light-on-surface-variant hover:text-light-on-background font-label text-label-sm">Done</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const btns = document.querySelectorAll('[data-state-btn]');
+      const vLoading = document.getElementById('view-loading');
+      const vDenied = document.getElementById('view-denied');
+      const vConfirm = document.getElementById('view-confirm');
+      const vFormWrap = document.getElementById('view-form-wrap');
+      const errBanner = document.getElementById('signup-error-banner');
+      const suName = document.getElementById('su-name');
+      const suEmail = document.getElementById('su-email');
+      const suPw = document.getElementById('su-password');
+
+      function setState(s) {
+        btns.forEach(function (b) {
+          const m = b.getAttribute('data-state-btn') === s;
+          b.setAttribute('aria-pressed', m ? 'true' : 'false');
+          b.classList.toggle('bg-light-primary', m);
+          b.classList.toggle('text-light-on-primary', m);
+          b.classList.toggle('text-light-on-surface-variant', !m);
+        });
+        vLoading.hidden = s !== 'loading';
+        vDenied.hidden = s !== 'denied';
+        vConfirm.hidden = s !== 'confirm';
+        vFormWrap.hidden = s === 'loading' || s === 'denied' || s === 'confirm';
+        errBanner.hidden = s !== 'error';
+
+        if (s === 'empty') {
+          suName.value = '';
+          suEmail.value = '';
+          suPw.value = '';
+        } else if (s === 'normal' && !suName.value) {
+          suName.value = 'Alex Rivera';
+          suEmail.value = 'alex.rivera@example.org';
+          suPw.value = '••••••••••';
+        }
+      }
+
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          setState(b.getAttribute('data-state-btn'));
+        });
+      });
+
+      const togglePw = document.getElementById('toggle-pw');
+      const togglePwIcon = document.getElementById('toggle-pw-icon');
+      if (togglePw) {
+        togglePw.addEventListener('click', function () {
+          const show = suPw.type === 'password';
+          suPw.type = show ? 'text' : 'password';
+          togglePw.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          if (togglePwIcon) togglePwIcon.textContent = show ? 'visibility_off' : 'visibility';
+        });
+      }
+
+      const form = document.getElementById('signup-form');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!suEmail.value.includes('@') || suPw.value.length < 8) {
+            setState('error');
+          } else {
+            setState('confirm');
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
