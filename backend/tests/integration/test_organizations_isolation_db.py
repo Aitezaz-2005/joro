@@ -453,7 +453,15 @@ async def test_property_14_public_routes_expose_only_approved_public_fields(api:
     listing = (await api.get("/public/organizations", params={"limit": "50"})).json()
     assert isinstance(listing, list)
     assert len(listing) <= 50
-    assert listing == sorted(listing, key=lambda o: (o["name"], o["slug"]))
+    # The API orders by the database collation. Let the same database sort the returned pairs
+    # so the check does not depend on the locale of the machine that runs the tests.
+    expected = await api.conn.fetch(
+        "SELECT name, slug FROM unnest($1::text[], $2::text[]) AS t(name, slug)"
+        " ORDER BY name, slug",
+        [o["name"] for o in listing],
+        [o["slug"] for o in listing],
+    )
+    assert [(o["name"], o["slug"]) for o in listing] == [(r["name"], r["slug"]) for r in expected]
     for item in listing:
         assert set(item) == PUBLIC_KEYS
     names = {item["name"] for item in listing}

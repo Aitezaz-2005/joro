@@ -162,7 +162,12 @@ def test_pure_decision_table_is_exactly_four_pairs() -> None:
     # Exclude them so the oracle and the schema agree on the whitespace set.
     reason=st.one_of(
         st.none(),
-        st.text(alphabet=st.characters(exclude_characters="\x1c\x1d\x1e\x1f"), max_size=600),
+        st.text(
+            alphabet=st.characters(
+                exclude_characters="\x1c\x1d\x1e\x1f", exclude_categories=["Cs"]
+            ),
+            max_size=600,
+        ),
     ),
 )
 def test_decision_reason_rules(decision: Decision, reason: str | None) -> None:

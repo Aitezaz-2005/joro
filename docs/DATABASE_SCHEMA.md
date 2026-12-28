@@ -140,7 +140,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 - **PK:** `id`.
 - **Organization ownership:** none (global catalog).
 - **FKs:** none.
-- **Constraints:** `UNIQUE (code)`, code regex `^[a-z_]+\.[a-z_]+$`, `description` not empty.
+- **Constraints:** `UNIQUE (code)`, code regex `^[a-z_]+(\.[a-z_]+)+$`, `description` not empty.
 - **Indexes:** unique on `code`.
 - **Seeding:** the full catalog is inserted by a migration (section 6). Demo Seed Data does not create or change permissions.
 - **Deletion:** never from the application. Changes only through migrations.
@@ -446,7 +446,7 @@ The trigger `memberships_transition_guard` (BEFORE UPDATE OF `status`, not `SECU
 | Column | Notes |
 |---|---|
 | `id uuid` | PK. |
-| `code text` | Unique, `^[a-z_]+\.[a-z_]+$`. |
+| `code text` | Unique, `^[a-z_]+(\.[a-z_]+)+$`. |
 | `description text` | Not empty. |
 | `area text` | One of `organization`, `membership`, `team`, `roles`, `events`, `registrations`, `payments`, `attendance`, `finance`, `documents`, `announcements`, `audit`. |
 | `is_enforced boolean` | `true` when a delivered function checks the code now. `true` for `members.view`, `members.manage`, `team.invite`, `roles.manage`. `false` for the other 17, which later specs enforce. |

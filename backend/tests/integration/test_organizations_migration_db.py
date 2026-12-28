@@ -93,7 +93,9 @@ class World:
             async with self.conn.transaction():
                 await self.conn.execute(sql, *args)
 
-    async def rejected(self, exc: type[BaseException], sql: str, *args: object) -> None:
+    async def rejected(
+        self, exc: type[BaseException] | tuple[type[BaseException], ...], sql: str, *args: object
+    ) -> None:
         with pytest.raises(exc):
             async with self.conn.transaction():
                 await self.conn.execute(sql, *args)
@@ -328,8 +330,9 @@ async def test_membership_for_a_missing_organization_is_rejected(world: World) -
 
 
 async def test_organization_cannot_be_deleted_while_memberships_exist(world: World) -> None:
+    # SQLSTATE 23503 (foreign_key_violation) or 23001 (restrict_violation), by FK action.
     await world.rejected(
-        asyncpg.ForeignKeyViolationError,
+        (asyncpg.ForeignKeyViolationError, asyncpg.exceptions.RestrictViolationError),
         "DELETE FROM public.organizations WHERE id = $1",
         world.org_a,
     )

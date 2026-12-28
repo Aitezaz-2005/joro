@@ -324,7 +324,7 @@ All new tables have RLS enabled and forced. `anon`, `authenticated`, and `PUBLIC
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | `gen_random_uuid()` |
-| `code` | text NOT NULL UNIQUE | CHECK `^[a-z_]+\.[a-z_]+$` |
+| `code` | text NOT NULL UNIQUE | CHECK `^[a-z_]+(\.[a-z_]+)+$` |
 | `description` | text NOT NULL | Not empty |
 | `area` | text NOT NULL | One of `organization`, `membership`, `team`, `roles`, `events`, `registrations`, `payments`, `attendance`, `finance`, `documents`, `announcements`, `audit` |
 | `is_enforced` | boolean NOT NULL | Four codes `true` now |

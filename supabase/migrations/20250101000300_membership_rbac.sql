@@ -193,7 +193,7 @@ CREATE TABLE public.permissions (
   sort_order smallint NOT NULL,
   CONSTRAINT permissions_code_key UNIQUE (code),
   CONSTRAINT permissions_sort_order_key UNIQUE (sort_order),
-  CONSTRAINT permissions_code_fmt CHECK (code ~ '^[a-z_]+\.[a-z_]+$'),
+  CONSTRAINT permissions_code_fmt CHECK (code ~ '^[a-z_]+(\.[a-z_]+)+$'),
   CONSTRAINT permissions_description_not_empty CHECK (char_length(btrim(description)) > 0),
   CONSTRAINT permissions_area_chk CHECK (area IN (
     'organization', 'membership', 'team', 'roles', 'events', 'registrations',
