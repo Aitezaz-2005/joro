@@ -17,7 +17,6 @@ Run:
 from __future__ import annotations
 
 import asyncio
-import os
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -30,9 +29,8 @@ from hypothesis import strategies as st
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.ratelimit.limiter import PostgresCounterStore
+from tests.db_support import DB_URL  # refuses Supabase-hosted and non-local URLs
 from tests.support_me import auth_header, build_app, client_for, make_settings, new_user
-
-DB_URL = os.environ.get("JORO_TEST_DATABASE_URL")
 
 pytestmark = pytest.mark.skipif(
     not DB_URL, reason="JORO_TEST_DATABASE_URL is not set; database tests skipped"

@@ -36,7 +36,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "E501", "RUF001"]  # long SQL strings and deliberate look-alike characters in slug test data
 
 [tool.mypy]
 python_version = "3.12"

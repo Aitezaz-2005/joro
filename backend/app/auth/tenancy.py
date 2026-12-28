@@ -6,6 +6,8 @@ callers without an active membership share one 404 call site (``_not_found``).
 Access decisions come from ``organizations.access.evaluate_access``.
 """
 
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, fields
 from typing import Annotated, cast
 from uuid import UUID
 
@@ -19,13 +21,22 @@ from app.core.errors import AppError
 from app.organizations.access import Kind, Relation, Status, evaluate_access
 from app.organizations.repository import OrganizationRepository
 from app.organizations.schemas import OrganizationContext
+from app.rbac.catalog import PermissionCode
+from app.rbac.repository import RbacRepository
 
 __all__ = [
+    "MEMBERS_MANAGE",
+    "MEMBERS_VIEW",
+    "PERMISSION_ATTR",
+    "ROLES_MANAGE",
+    "TEAM_INVITE",
     "OrganizationContext",
+    "PermissionContext",
     "member",
     "operational_member",
     "owner",
     "platform_admin",
+    "require_permission",
 ]
 
 _IS_PLATFORM_ADMIN = text("SELECT app.is_platform_admin()")
@@ -68,6 +79,8 @@ async def member(
         status=cast("Status", row.status),
         status_reason=row.status_reason,
         is_owner=row.is_owner,
+        membership_id=row.membership_id,
+        user_id=row.user_id,
     )
 
 
@@ -99,3 +112,47 @@ async def platform_admin(
     if result.scalar() is not True:
         raise AppError(403, "forbidden", "Access denied.")
     return auth
+
+
+PERMISSION_ATTR = "__permission__"
+
+
+@dataclass(frozen=True)
+class PermissionContext(OrganizationContext):
+    """Organization context plus the caller's permission codes for this request."""
+
+    permissions: frozenset[str] = frozenset()
+
+
+def require_permission(code: PermissionCode) -> Callable[..., Awaitable[PermissionContext]]:
+    """Build a dependency requiring ``code``. Runs after ``operational_member``.
+
+    Permissions are read from the database on every request and never cached.
+    A read failure returns 503 and never grants access.
+    """
+
+    @mark_access_kind("permission")
+    async def _dependency(
+        ctx: Annotated[OrganizationContext, Depends(operational_member)],
+        session: Annotated[AsyncSession, Depends(get_rls_session)],
+    ) -> PermissionContext:
+        try:
+            codes = await RbacRepository().my_permission_codes(session, ctx.organization_id)
+        except AppError:
+            raise
+        except Exception:
+            raise AppError(503, "service_unavailable", "Service is not ready.") from None
+        if code not in codes:
+            raise AppError(403, "forbidden", "Access denied.")
+        base = {f.name: getattr(ctx, f.name) for f in fields(OrganizationContext)}
+        return PermissionContext(**base, permissions=frozenset(codes))
+
+    setattr(_dependency, PERMISSION_ATTR, code)
+    return _dependency
+
+
+# One object per code, so FastAPI caches it and parsed_body(after=...) reuses it.
+MEMBERS_VIEW = require_permission("members.view")
+MEMBERS_MANAGE = require_permission("members.manage")
+TEAM_INVITE = require_permission("team.invite")
+ROLES_MANAGE = require_permission("roles.manage")

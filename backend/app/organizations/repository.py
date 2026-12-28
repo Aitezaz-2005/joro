@@ -43,6 +43,8 @@ class MembershipLookupRow:
     status: str
     status_reason: str | None
     is_owner: bool
+    membership_id: UUID | None = None
+    user_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,8 @@ _COUNT_PENDING = text(
 
 _TENANT_LOOKUP = text(
     """
-SELECT o.id, o.status, o.status_reason, m.is_owner
+SELECT o.id, o.status, o.status_reason, m.is_owner,
+       m.id AS membership_id, m.user_id AS user_id
   FROM organizations o
   JOIN organization_memberships m
     ON m.organization_id = o.id
@@ -325,6 +328,8 @@ class OrganizationRepository:
             status=m["status"],
             status_reason=m["status_reason"],
             is_owner=bool(m["is_owner"]),
+            membership_id=m["membership_id"],
+            user_id=m["user_id"],
         )
 
     async def get_for_member(

@@ -31,7 +31,23 @@ ORG_PATHS = {
     "/api/v1/public/organizations",
     "/api/v1/public/organizations/{slug}",
 }
-API_PATHS = ME_PATHS | ORG_PATHS
+RBAC_PATHS = {
+    "/api/v1/permissions",
+    "/api/v1/membership-applications",
+    "/api/v1/me/membership-applications",
+    "/api/v1/invitations/accept",
+    "/api/v1/organizations/{organization_id}/me/permissions",
+    "/api/v1/organizations/{organization_id}/directory",
+    "/api/v1/organizations/{organization_id}/memberships",
+    "/api/v1/organizations/{organization_id}/memberships/{membership_id}/decision",
+    "/api/v1/organizations/{organization_id}/memberships/me/leave",
+    "/api/v1/organizations/{organization_id}/memberships/{membership_id}/roles",
+    "/api/v1/organizations/{organization_id}/roles",
+    "/api/v1/organizations/{organization_id}/roles/{role_id}",
+    "/api/v1/organizations/{organization_id}/invitations",
+    "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
+}
+API_PATHS = ME_PATHS | ORG_PATHS | RBAC_PATHS
 DOC_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 ORIGIN = "http://localhost:5173"
 

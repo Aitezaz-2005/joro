@@ -55,13 +55,23 @@ __all__ = [
 
 # ---------------------------------------------------------------- request models
 
+
+def _reject_nul(value: str) -> str:
+    """PostgreSQL text cannot hold U+0000. Reject it as a 422 instead of failing with a 500."""
+    if "\x00" in value:
+        raise ValueError("must not contain NUL characters")
+    return value
+
+
 Name = Annotated[
     str,
     StringConstraints(strict=True, strip_whitespace=True, min_length=3, max_length=100),
+    AfterValidator(_reject_nul),
 ]
 Description = Annotated[
     str,
     StringConstraints(strict=True, strip_whitespace=True, max_length=1000),
+    AfterValidator(_reject_nul),
 ]
 Slug = Annotated[str, StringConstraints(strict=True), AfterValidator(validate_slug)]
 Currency = Annotated[
@@ -70,6 +80,7 @@ Currency = Annotated[
 Reason = Annotated[
     str,
     StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=500),
+    AfterValidator(_reject_nul),
 ]
 
 
@@ -129,6 +140,8 @@ class OrganizationContext:
     status_reason: str | None
     is_owner: bool
     membership_status: Literal["active"] = "active"
+    membership_id: UUID | None = None
+    user_id: UUID | None = None
 
 
 @dataclass(frozen=True)

@@ -20,14 +20,13 @@ one transaction that is rolled back, so no data persists.
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from collections.abc import AsyncIterator
 
 import asyncpg  # type: ignore[import-untyped]
 import pytest
 
-DB_URL = os.environ.get("JORO_TEST_DATABASE_URL")
+from tests.db_support import DB_URL  # refuses Supabase-hosted and non-local URLs
 
 pytestmark = pytest.mark.skipif(
     not DB_URL, reason="JORO_TEST_DATABASE_URL is not set; database tests skipped"
