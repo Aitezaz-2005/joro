@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 
-import { AuthLayout } from "@/components/auth-layout";
-import { LoadingState } from "@/components/route-guard";
+import { AuthLayout, AuthLinks, AuthTextLink } from "@/components/auth-layout";
+import { LoadingState } from "@/components/states";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { refreshSession } from "@/lib/auth/auth-client";
 import { useSession } from "@/lib/auth/session-store";
@@ -29,37 +28,37 @@ export function VerifyEmailRoute() {
   }, [status]);
 
   if (outcome === "checking") {
-    return <LoadingState />;
+    return (
+      <AuthLayout title="Confirm your email">
+        <LoadingState label="Checking your email confirmation…" className="justify-center" />
+      </AuthLayout>
+    );
   }
 
   if (outcome === "verified") {
     return (
       <AuthLayout title="Email confirmed">
-        <Alert role="status">
+        <Alert role="status" variant="success">
           <AlertDescription>Your email address is confirmed.</AlertDescription>
         </Alert>
-        <p className="text-sm">
-          <Link to="/profile" className="underline">
-            Continue to your profile
-          </Link>
-        </p>
+        <AuthLinks>
+          <AuthTextLink to="/profile">Continue to your profile</AuthTextLink>
+        </AuthLinks>
       </AuthLayout>
     );
   }
 
   return (
     <AuthLayout title="Confirm your email">
-      <Alert role="status">
+      <Alert role="status" variant="info">
         <AlertDescription>
           We could not confirm your email yet. Open the latest link from your inbox or spam folder,
           or sign in to request a new one.
         </AlertDescription>
       </Alert>
-      <p className="text-sm">
-        <Link to="/sign-in" className="underline">
-          Go to sign in
-        </Link>
-      </p>
+      <AuthLinks>
+        <AuthTextLink to="/sign-in">Go to sign in</AuthTextLink>
+      </AuthLinks>
     </AuthLayout>
   );
 }

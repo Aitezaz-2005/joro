@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -10,7 +11,7 @@ import {
 } from "react";
 
 import { writeStored } from "../org/current-organization";
-import { getSession, onAuthStateChange, type Session } from "./auth-client";
+import { getSession, onAuthStateChange, signOut as authSignOut, type Session } from "./auth-client";
 
 export type SessionStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -19,15 +20,27 @@ export interface SessionState {
   session: Session | null;
   /** True when the signed-in user's email_confirmed_at is set. */
   emailVerified: boolean;
+  /**
+   * The path the user pressed "Sign out" on, or null. The route guard sends that one page to a plain
+   * `/sign-in` without a `next` path. A session that ends any other way (failed refresh, disabled
+   * account) and any later deep link keep `next`.
+   */
+  signedOutFrom: string | null;
 }
 
-const SessionContext = createContext<SessionState | undefined>(undefined);
+export interface SessionContextValue extends SessionState {
+  /** Explicit sign-out from `fromPath` (spec 05b, Requirement 7.1). */
+  signOut: (fromPath: string) => Promise<void>;
+}
 
-function toState(session: Session | null): SessionState {
+const SessionContext = createContext<SessionContextValue | undefined>(undefined);
+
+function toState(session: Session | null, signedOutFrom: string | null = null): SessionState {
   return {
     status: session ? "authenticated" : "unauthenticated",
     session,
     emailVerified: Boolean(session?.user.email_confirmed_at),
+    signedOutFrom: session ? null : signedOutFrom,
   };
 }
 
@@ -47,9 +60,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     status: "loading",
     session: null,
     emailVerified: false,
+    signedOutFrom: null,
   });
 
   const lastUserId = useRef<string | null>(null);
+  /** Set just before an explicit sign-out, consumed by the next SIGNED_OUT event. */
+  const explicitSignOut = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,8 +83,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChange((event, session) => {
       if (!active) return;
-      syncUser(session, event === "SIGNED_OUT");
-      setState(toState(session));
+      const signedOut = event === "SIGNED_OUT";
+      syncUser(session, signedOut);
+      const from = signedOut ? explicitSignOut.current : null;
+      if (signedOut || session) explicitSignOut.current = null;
+      setState(toState(session, from));
     });
 
     // getSession waits for the PKCE code exchange, so the code is removed only afterwards.
@@ -76,7 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (active) {
         const next = result.ok ? result.data : null;
         syncUser(next, false);
-        setState(toState(next));
+        setState((current) => toState(next, current.signedOutFrom));
       }
       stripCodeParam();
     });
@@ -87,11 +106,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [queryClient]);
 
-  const value = useMemo(() => state, [state]);
+  const signOut = useCallback(async (fromPath: string) => {
+    // The auth client always ends the local session (it falls back to a local sign-out), which
+    // emits SIGNED_OUT. That event consumes this flag, whenever it arrives.
+    explicitSignOut.current = fromPath;
+    await authSignOut();
+  }, []);
+
+  const value = useMemo(() => ({ ...state, signOut }), [state, signOut]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-export function useSession(): SessionState {
+export function useSession(): SessionContextValue {
   const value = useContext(SessionContext);
   if (!value) {
     throw new Error("useSession must be used inside SessionProvider");

@@ -30,7 +30,7 @@ export function EmailVerificationNotice() {
   }
 
   return (
-    <Alert role="status" className="m-4 w-auto">
+    <Alert role="status" variant="warning">
       <AlertTitle>Verify your email</AlertTitle>
       <AlertDescription>
         <p>

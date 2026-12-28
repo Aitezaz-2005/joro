@@ -1,17 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
-import { AuthField, AuthLayout } from "@/components/auth-layout";
+import { AuthField, AuthLayout, AuthTextLink } from "@/components/auth-layout";
 import { PasswordField } from "@/components/password-field";
-import { LoadingState } from "@/components/route-guard";
+import { LoadingState } from "@/components/states";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { signOut, updatePassword } from "@/lib/auth/auth-client";
 import { mapAuthError } from "@/lib/auth/errors";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/auth/schemas";
 import { useSession } from "@/lib/auth/session-store";
+
+const SIGN_IN_ACTION = { label: "Sign in", to: "/sign-in" };
 
 export function ResetPasswordRoute() {
   const { status } = useSession();
@@ -39,18 +41,22 @@ export function ResetPasswordRoute() {
   });
 
   if (status === "loading") {
-    return <LoadingState />;
+    return (
+      <AuthLayout title="Reset your password" action={SIGN_IN_ACTION}>
+        <LoadingState label="Checking your reset link…" className="justify-center" />
+      </AuthLayout>
+    );
   }
 
   if (status === "unauthenticated") {
     return (
-      <AuthLayout title="Reset your password">
+      <AuthLayout title="Reset your password" action={SIGN_IN_ACTION}>
         <Alert variant="destructive">
           <AlertDescription>
-            This link is not valid or has expired.{" "}
-            <Link to="/forgot-password" className="underline">
-              Request a new link
-            </Link>
+            <p>
+              This link is not valid or has expired.{" "}
+              <AuthTextLink to="/forgot-password">Request a new link</AuthTextLink>
+            </p>
           </AlertDescription>
         </Alert>
       </AuthLayout>
@@ -58,13 +64,17 @@ export function ResetPasswordRoute() {
   }
 
   return (
-    <AuthLayout title="Choose a new password">
+    <AuthLayout
+      title="Choose a new password"
+      description="You will sign in again with the new password."
+      action={SIGN_IN_ACTION}
+    >
       {formError ? (
         <Alert variant="destructive">
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       ) : null}
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <AuthField
           id="password"
           label="New password"
@@ -84,7 +94,13 @@ export function ResetPasswordRoute() {
             <PasswordField {...a11y} autoComplete="new-password" {...register("confirmPassword")} />
           )}
         </AuthField>
-        <Button type="submit" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? "Saving…" : "Change password"}
         </Button>
       </form>

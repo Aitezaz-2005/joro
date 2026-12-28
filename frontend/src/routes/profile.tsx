@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { EmailVerificationNotice } from "@/components/email-verification-notice";
+import { PageHeader } from "@/components/page-header";
+import { ErrorState, LoadingState } from "@/components/states";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -128,7 +131,7 @@ function DisplayNameForm({ current }: { current: string }) {
           </p>
         ) : null}
         {saved ? (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-body-md text-success">
             Display name saved.
           </p>
         ) : null}
@@ -148,7 +151,7 @@ function DeactivationSection({ requested }: { requested: boolean }) {
 
   if (requested) {
     return (
-      <Alert role="status" data-testid="deactivation-pending">
+      <Alert role="status" variant="info" data-testid="deactivation-pending">
         <AlertTitle>Deactivation requested</AlertTitle>
         <AlertDescription>
           Your request is recorded and waiting for review. Your account stays usable until a
@@ -176,7 +179,7 @@ function DeactivationSection({ requested }: { requested: boolean }) {
 
   return (
     <div className="grid gap-3">
-      <p className="text-sm text-neutral-600">
+      <p className="text-body-md text-on-surface-variant">
         You can ask for your account to be deactivated. A Platform Administrator reviews the
         request.
       </p>
@@ -228,59 +231,62 @@ export function ProfileRoute() {
 
   let body;
   if (me.isPending) {
-    body = (
-      <p role="status" aria-live="polite">
-        Loading your profile...
-      </p>
-    );
+    body = <LoadingState label="Loading your profile..." />;
   } else if (me.isError) {
-    body = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load your profile</AlertTitle>
-        <AlertDescription>
-          <p>Check your connection and try again.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void me.refetch()}>
-            Retry
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    body = <ErrorState title="Could not load your profile" onRetry={() => void me.refetch()} />;
   } else {
     const profile = me.data;
     body = (
-      <div className="grid gap-8">
-        <section aria-labelledby="profile-heading" className="grid gap-3">
-          <h1 id="profile-heading" className="text-2xl font-semibold">
-            Profile
-          </h1>
-          <dl className="grid gap-1 text-sm">
-            <dt className="font-medium">Display name</dt>
-            <dd data-testid="profile-display-name">{profile.display_name}</dd>
-            <dt className="mt-2 font-medium">Email</dt>
-            <dd>{profile.email}</dd>
-          </dl>
-        </section>
-        <section aria-labelledby="edit-heading" className="grid gap-3">
-          <h2 id="edit-heading" className="text-lg font-semibold">
-            Edit display name
-          </h2>
-          <DisplayNameForm current={profile.display_name} />
-        </section>
-        <section aria-labelledby="deactivation-heading" className="grid gap-3">
-          <h2 id="deactivation-heading" className="text-lg font-semibold">
-            Account deactivation
-          </h2>
-          <DeactivationSection requested={profile.deactivation_requested} />
-        </section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Account</CardTitle>
+            <CardDescription>
+              How other members see you, and the email you sign in with.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-4">
+              <div className="grid gap-1">
+                <dt className="text-label-lg text-on-surface-variant">Display name</dt>
+                <dd className="text-title-md break-words" data-testid="profile-display-name">
+                  {profile.display_name}
+                </dd>
+              </div>
+              <div className="grid gap-1">
+                <dt className="text-label-lg text-on-surface-variant">Email</dt>
+                <dd className="break-all">{profile.email}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle id="edit-heading">Edit display name</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DisplayNameForm current={profile.display_name} />
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle id="deactivation-heading">Account deactivation</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DeactivationSection requested={profile.deactivation_requested} />
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <>
-      <AppHeader />
-      <EmailVerificationNotice />
-      <main className="mx-auto w-full max-w-xl p-4 sm:p-8">{body}</main>
-    </>
+    <AppShell>
+      <div className="grid gap-6">
+        <PageHeader title="Profile" description="Your Joro account across every organization." />
+        <EmailVerificationNotice />
+        {body}
+      </div>
+    </AppShell>
   );
 }

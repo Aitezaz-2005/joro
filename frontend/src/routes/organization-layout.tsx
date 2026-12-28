@@ -1,9 +1,10 @@
+import { SearchX } from "lucide-react";
 import { useEffect } from "react";
 import { Link, Outlet, useParams } from "react-router";
 
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
 import { OrganizationStatusScreen } from "@/components/organization-status-screen";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import { useMyOrganizations, useOrganization } from "@/lib/api/organizations";
@@ -37,11 +38,7 @@ export function OrganizationLayoutRoute() {
 
   let body;
   if (query.isPending) {
-    body = (
-      <p role="status" aria-live="polite" className="p-4">
-        Loading...
-      </p>
-    );
+    body = <LoadingState label="Loading..." />;
   } else if (organization) {
     body =
       organization.status === "approved" ? (
@@ -59,42 +56,31 @@ export function OrganizationLayoutRoute() {
       listed && listed.status !== "approved" ? listed.status : "suspended";
     body = <OrganizationStatusScreen status={status} organizationName={listed?.name} />;
   } else if (notFound) {
+    // The same screen for unknown and foreign organizations: it reveals nothing about either.
     body = (
-      <div
-        className="mx-auto grid w-full max-w-xl gap-3 p-4 sm:p-8"
-        data-testid="organization-not-found"
-      >
-        <Alert>
-          <AlertTitle>Organization not found</AlertTitle>
-          <AlertDescription>
-            This organization does not exist or you do not have access to it.
-          </AlertDescription>
-        </Alert>
-        <Button asChild variant="outline" className="w-full sm:w-auto">
-          <Link to="/organizations">Back to organizations</Link>
-        </Button>
-      </div>
+      <EmptyState
+        testId="organization-not-found"
+        icon={SearchX}
+        title="Organization not found"
+        description="This organization does not exist or you do not have access to it."
+        action={
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link to="/organizations">Back to organizations</Link>
+          </Button>
+        }
+        className="mx-auto max-w-xl"
+      />
     );
   } else {
     body = (
-      <div className="mx-auto w-full max-w-xl p-4 sm:p-8" data-testid="organization-error">
-        <Alert variant="destructive">
-          <AlertTitle>Could not load the organization</AlertTitle>
-          <AlertDescription>
-            <p>Check your connection and try again.</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </div>
+      <ErrorState
+        testId="organization-error"
+        title="Could not load the organization"
+        onRetry={() => void query.refetch()}
+        className="mx-auto max-w-xl"
+      />
     );
   }
 
-  return (
-    <>
-      <AppHeader />
-      {body}
-    </>
-  );
+  return <AppShell>{body}</AppShell>;
 }

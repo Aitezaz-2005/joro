@@ -3,9 +3,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router";
 
-import { AppHeader } from "@/components/app-header";
+import { AppShell } from "@/components/app-shell";
+import { PageHeader } from "@/components/page-header";
+import { ErrorState, LoadingState, PermissionDeniedState } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -42,7 +45,7 @@ const DEFAULT_CURRENCY = "PKR";
 function PendingConfirmation({ organization }: { organization: Organization }) {
   return (
     <div className="grid gap-4" data-testid="application-submitted">
-      <Alert role="status">
+      <Alert role="status" variant="success">
         <AlertTitle>Application pending review</AlertTitle>
         <AlertDescription>
           Your application for {organization.name} was submitted. A Platform Administrator will
@@ -113,35 +116,20 @@ export function OrganizationNewRoute() {
   if (submitted) {
     body = <PendingConfirmation organization={submitted} />;
   } else if (categories.isPending) {
-    body = (
-      <p role="status" aria-live="polite">
-        Loading...
-      </p>
-    );
+    body = <LoadingState label="Loading..." />;
   } else if (categories.isError) {
     const denied = categories.error instanceof ApiError && categories.error.status === 403;
     body = denied ? (
-      <Alert variant="destructive" data-testid="application-permission-denied">
-        <AlertTitle>Access denied</AlertTitle>
-        <AlertDescription>
-          You do not have permission to apply for an organization.
-        </AlertDescription>
-      </Alert>
+      <PermissionDeniedState
+        testId="application-permission-denied"
+        description="You do not have permission to apply for an organization."
+      />
     ) : (
-      <Alert variant="destructive" data-testid="application-error">
-        <AlertTitle>Could not load the form</AlertTitle>
-        <AlertDescription>
-          <p>Check your connection and try again.</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void categories.refetch()}
-          >
-            Retry
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <ErrorState
+        testId="application-error"
+        title="Could not load the form"
+        onRetry={() => void categories.refetch()}
+      />
     );
   } else {
     body = (
@@ -257,12 +245,16 @@ export function OrganizationNewRoute() {
   }
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto w-full max-w-xl p-4 sm:p-8">
-        <h1 className="mb-4 text-2xl font-semibold">Apply for an organization</h1>
-        {body}
-      </main>
-    </>
+    <AppShell>
+      <div className="mx-auto grid w-full max-w-2xl gap-6">
+        <PageHeader
+          title="Apply for an organization"
+          description="Tell us about your organization. A Platform Administrator reviews every application before the workspace opens."
+        />
+        <Card>
+          <CardContent>{body}</CardContent>
+        </Card>
+      </div>
+    </AppShell>
   );
 }

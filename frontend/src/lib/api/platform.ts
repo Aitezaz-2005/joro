@@ -18,7 +18,8 @@ export type PlatformOrganization = Omit<Organization, "is_owner"> & {
   decided_at: string | null;
 };
 
-export type PlatformOrganizationList = { items: PlatformOrganization[] };
+/** `GET /platform/organizations` returns a plain JSON array (see docs/API_PLAN.md). */
+export type PlatformOrganizationList = PlatformOrganization[];
 
 export type PlatformOrganizationsParams = {
   status?: OrganizationStatus;

@@ -5,20 +5,33 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  [
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-label-lg",
+    "transition-colors duration-state-change ease-state-change",
+    "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+    "disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress",
+    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  ].join(" "),
   {
     variants: {
       variant: {
-        default: "bg-neutral-900 text-neutral-50 hover:bg-neutral-900/90",
-        outline: "border border-neutral-200 bg-white hover:bg-neutral-100",
-        ghost: "hover:bg-neutral-100",
+        default: "bg-primary text-on-primary shadow-sm hover:bg-primary/90",
+        secondary:
+          "bg-secondary-container text-on-secondary-container hover:bg-surface-container-high",
+        outline:
+          "border border-outline-variant bg-surface text-on-surface shadow-xs hover:bg-surface-container-low",
+        ghost: "text-on-surface hover:bg-surface-container",
+        destructive: "bg-error text-on-error shadow-sm hover:bg-error/90",
+        link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
+        default: "h-10 px-4",
+        sm: "h-9 px-3",
+        lg: "h-11 px-6 text-title-md",
+        icon: "size-10",
       },
     },
+    compoundVariants: [{ variant: "link", className: "h-auto px-0" }],
     defaultVariants: { variant: "default", size: "default" },
   },
 );
@@ -32,7 +45,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+      <Comp
+        data-slot="button"
+        data-variant={variant ?? "default"}
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...props}
+      />
     );
   },
 );

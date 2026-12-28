@@ -5,10 +5,15 @@ import { describe, expect, it } from "vitest";
 import { createTestRouter } from "@/router";
 
 describe("app routes", () => {
-  it("renders the Joro heading and placeholder sentence at /", () => {
+  it("renders the landing hero with the sign-up and sign-in actions at /", () => {
     render(<RouterProvider router={createTestRouter(["/"])} />);
-    expect(screen.getByRole("heading", { name: "Joro" })).toBeTruthy();
-    expect(screen.getByText(/Features arrive in later stages/)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Your community operations/ }),
+    ).toBeTruthy();
+    const getStarted = screen.getAllByRole("link", { name: /Get started/ });
+    expect(getStarted.every((link) => link.getAttribute("href") === "/sign-up")).toBe(true);
+    const signIn = screen.getAllByRole("link", { name: "Sign in" });
+    expect(signIn.every((link) => link.getAttribute("href") === "/sign-in")).toBe(true);
   });
 
   it("renders the not-found route for an unknown path", () => {

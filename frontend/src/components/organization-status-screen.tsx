@@ -1,4 +1,7 @@
+import { Link } from "react-router";
+
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import type { OrganizationStatus } from "@/lib/org/transitions";
 
 export const STATUS_LABELS: Readonly<Record<OrganizationStatus, string>> = {
@@ -8,25 +11,33 @@ export const STATUS_LABELS: Readonly<Record<OrganizationStatus, string>> = {
   suspended: "Suspended",
 };
 
+type NotOperational = Exclude<OrganizationStatus, "approved">;
+
 const STATUS_COPY: Readonly<
-  Record<Exclude<OrganizationStatus, "approved">, { title: string; body: string }>
+  Record<
+    NotOperational,
+    { title: string; body: string; variant: "info" | "destructive" | "warning" }
+  >
 > = {
   pending: {
     title: "Application under review",
     body: "A platform administrator is reviewing this organization. You will be able to use it once it is approved.",
+    variant: "info",
   },
   rejected: {
     title: "Application rejected",
     body: "This organization was not approved, so its workspace is not available.",
+    variant: "destructive",
   },
   suspended: {
     title: "Organization suspended",
     body: "This organization is suspended. Its data is kept, and access returns if it is reinstated.",
+    variant: "warning",
   },
 };
 
 type Props = {
-  status: Exclude<OrganizationStatus, "approved">;
+  status: NotOperational;
   organizationName?: string;
   /** Shown only when a non-empty reason exists. Rendered as plain text. */
   reason?: string | null;
@@ -38,30 +49,30 @@ export function OrganizationStatusScreen({ status, organizationName, reason }: P
   const trimmedReason = reason?.trim() ?? "";
   return (
     <section
-      className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-8"
+      className="mx-auto grid w-full max-w-xl gap-4 rounded-lg border border-outline-variant bg-surface p-6 shadow-card sm:p-8"
       aria-labelledby="org-status-heading"
     >
-      {organizationName ? (
-        <h1 id="org-status-heading" className="text-xl font-semibold break-words">
-          {organizationName}
-        </h1>
-      ) : (
-        <h1 id="org-status-heading" className="text-xl font-semibold">
-          Organization
-        </h1>
-      )}
-      <Alert>
+      <p className="text-label-md tracking-wide text-primary uppercase">Organization status</p>
+      <h1 id="org-status-heading" className="text-headline-lg break-words">
+        {organizationName ? organizationName : "Organization"}
+      </h1>
+      <Alert variant={copy.variant}>
         <AlertTitle>{copy.title}</AlertTitle>
         <AlertDescription>
           <p>{copy.body}</p>
           {trimmedReason !== "" ? (
-            <p data-testid="status-reason" className="break-words">
-              <span className="font-medium">Reason: </span>
+            <p data-testid="status-reason" className="break-words whitespace-pre-wrap">
+              <span className="font-semibold">Reason: </span>
               {trimmedReason}
             </p>
           ) : null}
         </AlertDescription>
       </Alert>
+      <div>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <Link to="/organizations">Back to organizations</Link>
+        </Button>
+      </div>
     </section>
   );
 }

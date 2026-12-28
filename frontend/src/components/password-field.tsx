@@ -1,7 +1,9 @@
+import { Eye, EyeOff } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export type PasswordFieldProps = Omit<React.ComponentProps<"input">, "type">;
 
@@ -9,25 +11,26 @@ export type PasswordFieldProps = Omit<React.ComponentProps<"input">, "type">;
 export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(
   ({ className, ...props }, ref) => {
     const [visible, setVisible] = React.useState(false);
+    const Icon = visible ? EyeOff : Eye;
     return (
       <div className="relative">
         <Input
           {...props}
           ref={ref}
           type={visible ? "text" : "password"}
-          className={className ? `pr-11 ${className}` : "pr-11"}
+          className={cn("pr-12", className)}
         />
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="absolute right-0 top-0 h-full px-3"
+          size="icon"
+          className="absolute top-0.5 right-0.5 text-on-surface-variant hover:text-on-surface"
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
           disabled={props.disabled}
           onClick={() => setVisible((v) => !v)}
         >
-          {visible ? "Hide" : "Show"}
+          <Icon aria-hidden="true" />
         </Button>
       </div>
     );

@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 // organizations.ts and platform.ts belong to the organization-tenancy spec and use its routes.
+// members.ts, roles.ts, invitations.ts, permissions.ts, and public.ts belong to 05-membership-rbac.
 const sources = import.meta.glob(
-  ["./*.ts", "!./*.test.ts", "!./organizations.ts", "!./platform.ts"],
+  [
+    "./*.ts",
+    "!./*.test.ts",
+    "!./organizations.ts",
+    "!./platform.ts",
+    "!./members.ts",
+    "!./roles.ts",
+    "!./invitations.ts",
+    "!./permissions.ts",
+    "!./public.ts",
+  ],
   {
     query: "?raw",
     import: "default",

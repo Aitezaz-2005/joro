@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
-import { AuthField, AuthLayout } from "@/components/auth-layout";
+import { AuthField, AuthLayout, AuthLinks, AuthTextLink } from "@/components/auth-layout";
 import { PasswordField } from "@/components/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -42,9 +42,13 @@ export function SignInRoute() {
   });
 
   return (
-    <AuthLayout title="Sign in to Joro">
+    <AuthLayout
+      title="Sign in to Joro"
+      description="Welcome back. Sign in to reach your organizations."
+      action={{ prompt: "New to Joro?", label: "Create account", to: "/sign-up" }}
+    >
       {resetDone ? (
-        <Alert role="status">
+        <Alert role="status" variant="success">
           <AlertDescription>
             Your password has been changed. Sign in with your new password.
           </AlertDescription>
@@ -55,7 +59,7 @@ export function SignInRoute() {
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       ) : null}
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <AuthField id="email" label="Email" error={errors.email?.message}>
           {(a11y) => <Input {...a11y} type="email" autoComplete="email" {...register("email")} />}
         </AuthField>
@@ -64,21 +68,19 @@ export function SignInRoute() {
             <PasswordField {...a11y} autoComplete="current-password" {...register("password")} />
           )}
         </AuthField>
-        <Button type="submit" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="text-sm">
-        <Link to="/forgot-password" className="underline">
-          Forgot your password?
-        </Link>
-      </p>
-      <p className="text-sm">
-        New to Joro?{" "}
-        <Link to="/sign-up" className="underline">
-          Create an account
-        </Link>
-      </p>
+      <AuthLinks>
+        <AuthTextLink to="/forgot-password">Forgot your password?</AuthTextLink>
+      </AuthLinks>
     </AuthLayout>
   );
 }

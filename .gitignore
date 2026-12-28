@@ -30,6 +30,7 @@ __pycache__/
 dist/
 build/
 frontend/dist/
+frontend/dist-e2e/
 .vite/
 
 # Test reports and coverage
@@ -43,6 +44,7 @@ reports/
 
 # Playwright artifacts
 playwright-report/
+playwright-report-integration/
 playwright/.cache/
 blob-report/
 

@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import { AppHeader } from "@/components/app-header";
+import { ClipboardCheck } from "lucide-react";
+
+import { AppShell } from "@/components/app-shell";
+import { PageHeader } from "@/components/page-header";
+import { EmptyState, ErrorState, LoadingState, PermissionDeniedState } from "@/components/states";
+import { OrganizationStatusBadge } from "@/components/status-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -136,88 +141,111 @@ export function PlatformOrganizationsRoute() {
 
   let body;
   if (list.isPending) {
-    body = (
-      <p role="status" aria-live="polite">
-        Loading organizations...
-      </p>
-    );
+    body = <LoadingState label="Loading organizations..." />;
   } else if (list.isError && isForbidden(list.error)) {
     body = (
-      <Alert role="alert" data-testid="permission-denied">
-        <AlertTitle>Permission denied</AlertTitle>
-        <AlertDescription>Only Platform Administrators can review organizations.</AlertDescription>
-      </Alert>
+      <PermissionDeniedState
+        testId="permission-denied"
+        title="Permission denied"
+        description="Only Platform Administrators can review organizations."
+      />
     );
   } else if (list.isError) {
+    body = <ErrorState title="Could not load organizations" onRetry={() => void list.refetch()} />;
+  } else if (list.data.length === 0) {
     body = (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load organizations</AlertTitle>
-        <AlertDescription>
-          <p>Check your connection and try again.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void list.refetch()}>
-            Retry
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
-  } else if (list.data.items.length === 0) {
-    body = (
-      <p data-testid="empty-state" className="text-sm text-neutral-600">
-        {filter === ALL
-          ? "No organizations have applied yet."
-          : `No ${STATUS_LABEL[filter as OrganizationStatus].toLowerCase()} organizations.`}
-      </p>
+      <EmptyState
+        testId="empty-state"
+        icon={ClipboardCheck}
+        title={
+          filter === ALL
+            ? "No organizations have applied yet."
+            : `No ${STATUS_LABEL[filter as OrganizationStatus].toLowerCase()} organizations.`
+        }
+      />
     );
   } else {
     body = (
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      // One table for every width. Below 768 px each row stacks into a card, so the decision
+      // buttons stay visible without sideways scrolling. Explicit roles keep the table semantics
+      // when the display changes.
+      <div className="overflow-hidden rounded-lg border border-outline-variant bg-surface shadow-card">
+        <table role="table" className="block w-full text-left text-body-md md:table">
           <caption className="sr-only">Organizations</caption>
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className="py-2 pr-4 font-medium">
+          <thead
+            role="rowgroup"
+            className="bg-surface-container-low text-label-md text-on-surface-variant max-md:sr-only"
+          >
+            <tr role="row" className="border-b border-outline-variant">
+              <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
                 Name
               </th>
-              <th scope="col" className="py-2 pr-4 font-medium">
+              <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
                 Category
               </th>
-              <th scope="col" className="py-2 pr-4 font-medium">
+              <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
                 Status
               </th>
-              <th scope="col" className="py-2 pr-4 font-medium">
+              <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
                 Applied
               </th>
-              <th scope="col" className="py-2 font-medium">
+              <th role="columnheader" scope="col" className="px-4 py-3 font-semibold">
                 Decisions
               </th>
             </tr>
           </thead>
-          <tbody>
-            {list.data.items.map((organization) => (
-              <tr key={organization.id} className="border-b align-top">
-                <th scope="row" className="py-2 pr-4 font-medium">
-                  {organization.name}
-                  <span className="block text-xs font-normal text-neutral-600">
+          <tbody role="rowgroup" className="block md:table-row-group">
+            {list.data.map((organization) => (
+              <tr
+                role="row"
+                key={organization.id}
+                className="grid gap-3 border-b border-outline-variant p-4 align-top last:border-b-0 md:table-row md:p-0"
+              >
+                <th
+                  role="rowheader"
+                  scope="row"
+                  className="block font-normal md:table-cell md:px-4 md:py-4"
+                >
+                  <span className="block text-title-md break-words text-on-surface">
+                    {organization.name}
+                  </span>
+                  <span className="block font-mono text-mono-md break-all text-on-surface-variant">
                     {organization.slug}
                   </span>
                 </th>
-                <td className="py-2 pr-4">{organization.category_label}</td>
-                <td className="py-2 pr-4">
-                  {STATUS_LABEL[organization.status]}
+                <td
+                  role="cell"
+                  className="block text-on-surface-variant md:table-cell md:px-4 md:py-4"
+                >
+                  <span className="text-label-md md:sr-only">Category: </span>
+                  {organization.category_label}
+                </td>
+                <td role="cell" className="block md:table-cell md:px-4 md:py-4">
+                  <OrganizationStatusBadge
+                    status={organization.status}
+                    label={STATUS_LABEL[organization.status]}
+                  />
                   {organization.status_reason ? (
-                    <span className="block text-xs text-neutral-600">
+                    <span className="mt-1 block text-label-sm break-words text-on-surface-variant md:max-w-56">
                       {organization.status_reason}
                     </span>
                   ) : null}
                 </td>
-                <td className="py-2 pr-4">{formatDate(organization.created_at)}</td>
-                <td className="py-2">
+                <td
+                  role="cell"
+                  className="block font-mono text-mono-md whitespace-nowrap text-on-surface-variant md:table-cell md:px-4 md:py-4"
+                >
+                  <span className="font-sans text-label-md md:sr-only">Applied </span>
+                  {formatDate(organization.created_at)}
+                </td>
+                <td role="cell" className="block md:table-cell md:px-4 md:py-4">
                   <div className="flex flex-wrap gap-2">
                     {allowedDecisions(organization.status).map((decision) => (
                       <Button
                         key={decision}
                         type="button"
                         size="sm"
+                        className="h-10 flex-1 md:h-9 md:flex-none"
                         variant={
                           decision === "reject" || decision === "suspend" ? "outline" : "default"
                         }
@@ -239,36 +267,35 @@ export function PlatformOrganizationsRoute() {
   }
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto w-full max-w-4xl p-4 sm:p-8">
-        <div className="grid gap-4">
-          <h1 className="text-2xl font-semibold">Organization review</h1>
-          <div className="grid max-w-xs gap-2">
-            <Label htmlFor="status-filter">Status</Label>
-            <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger id="status-filter" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All statuses</SelectItem>
-                {STATUS_FILTERS.map((status) => (
-                  <SelectItem key={status} value={status}>
-                    {STATUS_LABEL[status]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {actionError ? (
-            <Alert variant="destructive" role="alert" data-testid="action-error">
-              <AlertDescription>{actionError}</AlertDescription>
-            </Alert>
-          ) : null}
-          {body}
+    <AppShell>
+      <div className="grid gap-6">
+        <PageHeader
+          title="Organization review"
+          description="Approve or reject applications, and suspend or reinstate organizations."
+        />
+        <div className="grid max-w-xs gap-2">
+          <Label htmlFor="status-filter">Status</Label>
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger id="status-filter" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All statuses</SelectItem>
+              {STATUS_FILTERS.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {STATUS_LABEL[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-      </main>
-
+        {actionError ? (
+          <Alert variant="destructive" role="alert" data-testid="action-error">
+            <AlertDescription>{actionError}</AlertDescription>
+          </Alert>
+        ) : null}
+        {body}
+      </div>
       <AlertDialog
         open={target !== null}
         onOpenChange={(open) => {
@@ -323,6 +350,6 @@ export function PlatformOrganizationsRoute() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </AppShell>
   );
 }

@@ -1,6 +1,8 @@
 node_modules
 dist
+dist-e2e
 coverage
 playwright-report
+playwright-report-integration
 test-results
 package-lock.json

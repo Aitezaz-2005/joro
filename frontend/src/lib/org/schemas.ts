@@ -23,16 +23,26 @@ export const slugSchema = z
   )
   .refine((slug) => !RESERVED_SLUGS.has(slug), "This slug is reserved. Choose another.");
 
+/** Length in Unicode code points, the way the Backend (Python and PostgreSQL) counts characters. */
+function length(value: string): number {
+  return Array.from(value).length;
+}
+
 const nameField = z
   .string()
   .trim()
-  .min(NAME_MIN, `Use ${NAME_MIN} to ${NAME_MAX} characters.`)
-  .max(NAME_MAX, `Use ${NAME_MIN} to ${NAME_MAX} characters.`);
+  .refine((value) => length(value) >= NAME_MIN && length(value) <= NAME_MAX, {
+    message: `Use ${NAME_MIN} to ${NAME_MAX} characters.`,
+  })
+  .refine((value) => !value.includes("\u0000"), { message: "Remove the NUL character." });
 
 const descriptionField = z
   .string()
   .trim()
-  .max(DESCRIPTION_MAX, `Use at most ${DESCRIPTION_MAX} characters.`);
+  .refine((value) => length(value) <= DESCRIPTION_MAX, {
+    message: `Use at most ${DESCRIPTION_MAX} characters.`,
+  })
+  .refine((value) => !value.includes("\u0000"), { message: "Remove the NUL character." });
 
 export const organizationApplicationSchema = z.object({
   name: nameField,
@@ -59,7 +69,10 @@ export const decisionSchema = z
       .string()
       .trim()
       .min(1, "Enter a reason.")
-      .max(REASON_MAX, `Use at most ${REASON_MAX} characters.`)
+      .refine((value) => length(value) <= REASON_MAX, {
+        message: `Use at most ${REASON_MAX} characters.`,
+      })
+      .refine((value) => !value.includes("\u0000"), { message: "Remove the NUL character." })
       .optional(),
   })
   .refine((value) => !REASON_REQUIRED.has(value.decision) || value.reason !== undefined, {

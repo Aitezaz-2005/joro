@@ -17,9 +17,10 @@ import {
   writeStored,
 } from "@/lib/org/current-organization";
 import { orgPath } from "@/lib/org/paths";
+import { cn } from "@/lib/utils";
 
 /** Lets a user move between the organizations they belong to. */
-export function OrganizationSwitcher() {
+export function OrganizationSwitcher({ className }: { className?: string }) {
   const organizations = useMyOrganizations();
   const { session } = useSession();
   const queryClient = useQueryClient();
@@ -51,9 +52,8 @@ export function OrganizationSwitcher() {
   return (
     <Select value={currentId ?? undefined} onValueChange={handleChange}>
       <SelectTrigger
-        size="sm"
         aria-label="Switch organization"
-        className="max-w-40 min-w-0 sm:max-w-64"
+        className={cn("w-full min-w-0 bg-surface-container-low", className)}
       >
         <SelectValue placeholder="Select organization" />
       </SelectTrigger>

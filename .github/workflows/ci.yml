@@ -100,6 +100,45 @@ jobs:
       - name: Script tests
         run: uv run --project backend --frozen pytest scripts/tests
 
+  # Runs the database-backed tests (migration, RLS, isolation, lifecycle) on a disposable PostgreSQL
+  # service container. The credentials are placeholders for a container that exists only for this job.
+  # See docs/TEST_DATABASE.md.
+  backend-db:
+    name: Backend database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      JORO_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/joro_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Prepare the test database
+        run: uv run --frozen python scripts/setup_test_db.py
+      # -rs lists skipped tests. With the database configured, none of the database tests may skip.
+      - name: Database tests
+        run: uv run --frozen pytest -rs tests/integration tests/property tests/unit
+
   supabase:
     name: Supabase migrations
     runs-on: ubuntu-latest

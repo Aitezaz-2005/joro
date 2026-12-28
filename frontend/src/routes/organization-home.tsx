@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
-import { STATUS_LABELS } from "@/components/organization-status-screen";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PageHeader } from "@/components/page-header";
+import { LoadingState, ErrorState } from "@/components/states";
+import { OrganizationStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -18,7 +20,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RateLimitedError } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useMembers } from "@/lib/api/members";
 import { useOrganization, useUpdateOrganization } from "@/lib/api/organizations";
+import { useMyAccess } from "@/lib/api/permissions";
+import { orgPath } from "@/lib/org/paths";
 import { DESCRIPTION_MAX, NAME_MAX, settingsSchema, type SettingsInput } from "@/lib/org/schemas";
 
 type SettingsValues = { name: string; description: string };
@@ -90,7 +95,9 @@ function SettingsForm({
         {message ? (
           <p
             role={message.kind === "error" ? "alert" : "status"}
-            className={message.kind === "error" ? "text-sm text-destructive" : "text-sm"}
+            className={
+              message.kind === "error" ? "text-body-md text-error" : "text-body-md text-success"
+            }
           >
             {message.text}
           </p>
@@ -103,74 +110,114 @@ function SettingsForm({
   );
 }
 
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 border-b border-outline-variant py-3 last:border-b-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="text-label-lg text-on-surface-variant">{label}</dt>
+      <dd className="min-w-0 break-words text-body-md text-on-surface">{children}</dd>
+    </div>
+  );
+}
+
+function PendingApplicationsCard({ organizationId }: { organizationId: string }) {
+  const pending = useMembers(organizationId, { status: "pending", limit: 1 });
+  return (
+    <Card data-testid="pending-applications-card">
+      <CardHeader>
+        <CardTitle id="pending-applications-heading">Pending applications</CardTitle>
+        <CardDescription>Needs review</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {pending.isSuccess ? (
+          <p className="text-title-md text-on-surface">{pending.data.total}</p>
+        ) : null}
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <Link to={orgPath(organizationId, "members/applications")}>Review applications</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function OrganizationHomeRoute() {
   const { organizationId } = useParams<{ organizationId: string }>();
   const query = useOrganization(organizationId);
+  const access = useMyAccess(organizationId);
+  const canViewMembers =
+    access.data?.is_owner === true || access.data?.permissions.includes("members.view") === true;
 
   if (query.isPending) {
-    return (
-      <p role="status" aria-live="polite" className="p-4">
-        Loading...
-      </p>
-    );
+    return <LoadingState label="Loading..." />;
   }
   if (query.isError || !organizationId) {
     return (
-      <main className="mx-auto w-full max-w-2xl p-4 sm:p-8">
-        <Alert variant="destructive" data-testid="organization-home-error">
-          <AlertTitle>Could not load the organization</AlertTitle>
-          <AlertDescription>
-            <p>Check your connection and try again.</p>
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      </main>
+      <ErrorState
+        testId="organization-home-error"
+        title="Could not load the organization"
+        onRetry={() => void query.refetch()}
+      />
     );
   }
 
   const organization = query.data;
   return (
-    <main className="mx-auto grid w-full max-w-2xl gap-6 p-4 sm:p-8">
-      <section aria-labelledby="org-heading" className="grid gap-2">
-        <h1 id="org-heading" className="break-words text-2xl font-semibold">
-          {organization.name}
-        </h1>
-        <dl className="grid gap-1 text-sm">
-          <div className="flex gap-2">
-            <dt className="font-medium">Status</dt>
-            <dd>{STATUS_LABELS[organization.status]}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium">Category</dt>
-            <dd>{organization.category_label}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium">Currency</dt>
-            <dd>{organization.currency}</dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium">Slug</dt>
-            <dd className="break-all">{organization.slug}</dd>
-          </div>
-        </dl>
-        {organization.description !== "" ? (
-          <p className="whitespace-pre-wrap break-words">{organization.description}</p>
+    <div className="grid gap-6">
+      <PageHeader
+        titleId="org-heading"
+        title={organization.name}
+        eyebrow={
+          <>
+            <OrganizationStatusBadge status={organization.status} />
+            {organization.is_owner ? (
+              <span className="text-label-md text-on-surface-variant">Organization Owner</span>
+            ) : null}
+          </>
+        }
+        description={
+          organization.description !== "" ? (
+            <span className="whitespace-pre-wrap">{organization.description}</span>
+          ) : undefined
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle id="details-heading">Details</CardTitle>
+            <CardDescription>
+              The slug and currency are fixed when the application is made.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl>
+              <Detail label="Category">{organization.category_label}</Detail>
+              <Detail label="Currency">
+                <span className="font-mono text-mono-md">{organization.currency}</span>
+              </Detail>
+              <Detail label="Slug">
+                <span className="font-mono text-mono-md break-all">{organization.slug}</span>
+              </Detail>
+            </dl>
+          </CardContent>
+        </Card>
+
+        {organization.is_owner ? (
+          <Card>
+            <CardHeader>
+              <CardTitle id="settings-heading">Settings</CardTitle>
+              <CardDescription>Only the Organization Owner can change these.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SettingsForm
+                key={organization.updated_at}
+                organizationId={organization.id}
+                initial={{ name: organization.name, description: organization.description }}
+              />
+            </CardContent>
+          </Card>
         ) : null}
-      </section>
-      {organization.is_owner ? (
-        <section aria-labelledby="settings-heading" className="grid gap-3">
-          <h2 id="settings-heading" className="text-lg font-semibold">
-            Settings
-          </h2>
-          <SettingsForm
-            key={organization.updated_at}
-            organizationId={organization.id}
-            initial={{ name: organization.name, description: organization.description }}
-          />
-        </section>
-      ) : null}
-    </main>
+      </div>
+      {canViewMembers ? <PendingApplicationsCard organizationId={organization.id} /> : null}
+    </div>
   );
 }

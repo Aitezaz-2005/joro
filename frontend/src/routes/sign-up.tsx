@@ -1,9 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router";
 
-import { AuthField, AuthLayout } from "@/components/auth-layout";
+import { AuthField, AuthLayout, AuthLinks, AuthTextLink } from "@/components/auth-layout";
 import { PasswordField } from "@/components/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,8 @@ import { signUpSchema, type SignUpInput } from "@/lib/auth/schemas";
 /** Shown for every accepted sign-up so account existence is not revealed. */
 export const SIGN_UP_CONFIRMATION =
   "If this email can be used, we sent a message with a link to confirm it. Check your inbox and spam folder.";
+
+const SIGN_IN_ACTION = { prompt: "Already have an account?", label: "Sign in", to: "/sign-in" };
 
 export function SignUpRoute() {
   const [formError, setFormError] = useState<string | null>(null);
@@ -41,27 +42,33 @@ export function SignUpRoute() {
 
   if (done) {
     return (
-      <AuthLayout title="Check your email">
-        <Alert role="status">
+      <AuthLayout
+        title="Check your email"
+        description="One more step before you can sign in."
+        action={SIGN_IN_ACTION}
+      >
+        <Alert role="status" variant="info">
           <AlertDescription>{SIGN_UP_CONFIRMATION}</AlertDescription>
         </Alert>
-        <p className="text-sm">
-          <Link to="/sign-in" className="underline">
-            Back to sign in
-          </Link>
-        </p>
+        <AuthLinks>
+          <AuthTextLink to="/sign-in">Back to sign in</AuthTextLink>
+        </AuthLinks>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Create your Joro account">
+    <AuthLayout
+      title="Create your Joro account"
+      description="Apply for an organization workspace and manage it in one place."
+      action={SIGN_IN_ACTION}
+    >
       {formError ? (
         <Alert variant="destructive">
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
       ) : null}
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <AuthField id="email" label="Email" error={errors.email?.message}>
           {(a11y) => <Input {...a11y} type="email" autoComplete="email" {...register("email")} />}
         </AuthField>
@@ -75,16 +82,16 @@ export function SignUpRoute() {
             <PasswordField {...a11y} autoComplete="new-password" {...register("password")} />
           )}
         </AuthField>
-        <Button type="submit" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="mt-1 w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
-      <p className="text-sm">
-        Already have an account?{" "}
-        <Link to="/sign-in" className="underline">
-          Sign in
-        </Link>
-      </p>
     </AuthLayout>
   );
 }
