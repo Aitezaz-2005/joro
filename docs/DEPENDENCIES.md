@@ -156,3 +156,22 @@ These direct dependencies are not named in ADR-013 or the task 1.1 record. Each 
 | `prettier` | Format check in `npm run check`. |
 | `@types/react`, `@types/react-dom`, `@types/node` | TypeScript definitions. |
 | gitleaks | Named in the architecture and plan as a CI gate, but still marked pending. |
+
+## `05b-ui-alignment`: theme fonts and icons
+
+Listed before installation (Requirement 2.4 of that spec). All four are frontend **runtime** dependencies, because the browser loads them. None adds network calls, and none is used by the backend. Decision: ADR-014 and UI-1 in `ARCHITECTURE_DECISIONS.md`.
+
+| Package | Version | License | Why it is needed | Notes |
+|---|---|---|---|---|
+| `@fontsource/wix-madefor-display` | ^6.0.0 | OFL-1.1 | Heading and display font of the Official Blue theme. | Only weights 600 and 700 are imported. Self-hosted woff2 files, so no request goes to Google Fonts. |
+| `@fontsource/instrument-sans` | ^6.0.0 | OFL-1.1 | Body, label, and form font of the theme. | Weights 400, 500, 600, and 700. |
+| `@fontsource/spline-sans-mono` | ^6.0.0 | OFL-1.1 | Monospace font for codes, slugs, and times in the theme. | Weight 500 only. |
+| `lucide-react` | ^1.96.0 | ISC | The icon set. `components.json` already names `lucide` as the shadcn/ui icon library (P-8). It replaces the Material Symbols web font used by the Stitch exports. | Each icon is a tree-shaken React component. React 19 is a supported peer. |
+
+Alternatives that were not chosen:
+
+- Google Fonts `<link>` tags. They add no package, but every page view sends a request to a third party.
+- The Material Symbols font. It is a single large icon font that also loads from Google.
+- Hand-written SVGs. They would duplicate an approved library.
+
+The existing `cn` package is now unused, because `src/lib/utils.ts` provides the helper. It is left installed: removing it is a separate change.

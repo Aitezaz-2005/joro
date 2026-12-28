@@ -1,4 +1,4 @@
-﻿# Traceability
+# Traceability
 
 Status: design. Maps each requirement group of `.kiro/specs/01-architecture-security/requirements.md` to the document section that satisfies it and to the negative authorization cases (NA-01 to NA-55, `THREAT_MODEL.md` section 5) that test it. Section numbers refer to the current documents.
 
@@ -160,54 +160,97 @@ No requirement is left without a document location. No NA case is left without a
 
 Source: `.kiro/specs/04-organization-tenancy/requirements.md` (Requirements 1 to 16), `design.md`, and `tasks.md`. Property numbers are the correctness properties of that design (P1 to P22). Task numbers refer to `tasks.md`.
 
-**Test status.** No test file for this spec exists yet. Every test below is **pending**. Tests marked "optional" belong to tasks marked `*` in `tasks.md` (1.2, 1.3, 2.4 to 2.6, 4.2, 4.3, 7.5 to 7.21, 9.5 to 9.8, 10.6, 10.7), which are not yet implemented. The migration has not been validated against a database, so no database-backed test has run. Existing tests from specs 02 and 03 (for example `backend/tests/integration/test_app_http.py` and `frontend/src/router.test.tsx`) cover the shared base only and are not credited here.
+**Test status (2026-12-26).** All tasks in `tasks.md` are done, including the optional ones. The tests ran against a separate local PostgreSQL 16 test database (`docs/TEST_DATABASE.md`). Results and the verdict are in `docs/reviews/04-organization-tenancy-REVIEW.md`. Test files:
+
+| Short name | File |
+|---|---|
+| PURE | `backend/tests/property/test_org_pure_properties.py` |
+| ROUTES | `backend/tests/unit/test_org_route_table.py` |
+| MIGDB | `backend/tests/integration/test_organizations_migration_db.py` |
+| ISODB | `backend/tests/integration/test_organizations_isolation_db.py` |
+| LIFEDB | `backend/tests/integration/test_organizations_lifecycle_db.py` |
+| STATEDB | `backend/tests/integration/test_organizations_stateful_db.py` |
+| FE-PROP | `frontend/src/lib/org/org.property.test.ts` |
+| FE-UI | `frontend/src/test/organizations-ui.test.tsx` |
+| E2E | `frontend/e2e/organization-tenancy.spec.ts` (mocked API) and `playwright.integration.config.ts` (real Backend and test database) |
+
+The task references in the table below are kept. Each one now names a test that exists and passes.
 
 Paths: backend code under `backend/app/`, frontend code under `frontend/src/`, migration `supabase/migrations/20250101000200_organizations_tenancy.sql` (MIG).
 
-| Req | Topic | Code | Tests (all pending) |
+| Req | Topic | Code | Tests |
 |---|---|---|---|
-| 1 | Submit an organization application | `organizations/schemas.py`, `organizations/slug.py`, `organizations/service.py` (`create`), `api/organizations.py`, MIG; `lib/org/schemas.ts`, `routes/organization-new.tsx` | P1 (tasks 2.4, 9.5), P2 (4.2, 9.6), P3 (7.6), P6 (7.8); example tests 7.17 (1.5, 1.8: duplicate slug variants, concurrent creation, rate limits); shared fixture `frontend/src/test/fixtures/slug-cases.json` exists, its tests do not |
-| 2 | Schema, constraints, indexes | MIG (tables, triggers, helpers, `audit.append`) | Task 1.2 database tests (all 16 transition pairs, immutable columns, owner guard, deferred owner trigger, audit UPDATE, DELETE, TRUNCATE rejection, catalog checks); P11 (1.3). 2.13 (migration runs on an empty database and on one holding the `profiles` migration) needs a database run, **not done** |
+| 1 | Submit an organization application | `organizations/schemas.py`, `organizations/slug.py`, `organizations/service.py` (`create`), `api/organizations.py`, MIG; `lib/org/schemas.ts`, `routes/organization-new.tsx` | P1 (tasks 2.4, 9.5), P2 (4.2, 9.6), P3 (7.6), P6 (7.8); example tests 7.17 (1.5, 1.8: duplicate slug variants, concurrent creation, rate limits); shared fixture `frontend/src/test/fixtures/slug-cases.json` is read by PURE and FE-PROP |
+| 2 | Schema, constraints, indexes | MIG (tables, triggers, helpers, `audit.append`) | Task 1.2 database tests (all 16 transition pairs, immutable columns, owner guard, deferred owner trigger, audit UPDATE, DELETE, TRUNCATE rejection, catalog checks); P11 (1.3). 2.13: `setup_test_db.py --recreate` applies both migrations in order on an empty database |
 | 3 | Platform review queue and decisions | `organizations/transitions.py`, `organizations/service.py` (`DecisionService`), `api/platform.py`; `routes/platform-organizations.tsx`, `lib/org/transitions.ts` | P4 pure (2.5), P4 over HTTP (7.16), P17 (7.12); concurrent decisions (7.17); component test 10.6 (reason required) |
 | 4 | Platform Administrator authorization | `auth/tenancy.py` (`platform_admin`), `api/platform.py` | P18 (7.13); example 7.17 (owner who is not an administrator gets 403); route-table test 7.5 |
 | 5 | Approval, owner relationship, atomic creation | `organizations/service.py` (`create`, `SET CONSTRAINTS ALL IMMEDIATE`, `fail_after` hook), MIG deferred owner trigger | P12 (7.20), P8 and P9 (7.18); task 1.2 |
 | 6 | Tenant resolution and membership validation | `auth/tenancy.py`, `auth/dependencies.py` (`access_kind`, `public_route`, `parsed_body`), `organizations/repository.py` | P5 pure (2.6) and HTTP (7.7), P6 (7.8), P7 (7.9), P3 (7.6); route-table and source tests (7.5) |
 | 7 | Detail, settings update, my organizations | `api/organizations.py`, `organizations/schemas.py` (mappers), `organizations/service.py`; `routes/organization-home.tsx`, `routes/organizations.tsx` | P15 (4.3), P16 (7.11), P19 (7.14), P2 (4.2, 9.6); example 7.17 |
 | 8 | Ownership transfer | `organizations/service.py` (`OwnershipService`), MIG `app.transfer_ownership` | P8 (7.18); examples 7.17 (concurrent transfers, `organization_not_operational`); task 1.2 |
-| 9 | Organization status access behavior | `organizations/access.py`, `auth/tenancy.py`; `components/organization-status-screen.tsx`; `docs/ORGANIZATION_STATUS_ACCESS.md` (task 11.1) | P5 (2.6, 7.7), P13 (7.21); example 7.17; component test 10.6 (status screens). 9.8 (docs table parses to the same function) waits for 7.7 |
+| 9 | Organization status access behavior | `organizations/access.py`, `auth/tenancy.py`; `components/organization-status-screen.tsx`; `docs/ORGANIZATION_STATUS_ACCESS.md` (task 11.1) | P5 (2.6, 7.7), P13 (7.21); example 7.17; component test 10.6 (status screens). 9.8: PURE parses the docs table and compares it with `evaluate_access` |
 | 10 | RLS for organization tables | MIG (policies, grants, forced RLS) | Task 1.2 (persona-by-operation table, zero-row cross-organization access, catalog checks); P7 (7.9). The `organization_id` forced-RLS migration check (10.12) is part of task 1.2 |
 | 11 | Public routes and field visibility | `api/public.py`, `organizations/service.py` (`PublicService`), MIG `public.public_organizations` view | P14 (7.10), P6 (7.8); route-table test 7.5 (public prefix) |
 | 12 | Audit events | `audit/service.py`, MIG `audit.append` and triggers, call sites in `organizations/service.py` | P10 (7.19), P11 (1.3), P20 (7.15); task 1.2 |
 | 13 | Data model integrity | MIG (composite unique keys, `ON DELETE RESTRICT`, UUID keys) | Task 1.2 catalog checks. 13.5 (no `seq` in responses) is covered by P15 (4.3) |
 | 14 | Frontend workflows | `lib/org/*`, `lib/api/organizations.ts`, `lib/api/platform.ts`, `lib/auth/session-store.tsx`, `components/organization-switcher.tsx`, `components/app-header.tsx`, `routes/organization-*.tsx`, `routes/organizations.tsx`, `routes/platform-organizations.tsx`, `router.tsx` | P1 (9.5), P2 (9.6), P21 (9.7), P22 (9.8); component tests (10.6); Playwright flow (10.7) |
-| 15 | Tests | All of the above | This table. The optional tasks listed above are the missing coverage. 15.13 (quality gates) runs in task 12 |
-| 16 | Rate limits, errors, dependencies, documentation | `api/*` (limiter names), `factory.py` (error codes, `PUBLIC_ROUTES`), `docs/` | 16.2 and 16.1: tasks 7.5, 7.17 (pending). 16.3: no dependency added, see `DEPENDENCIES.md`. 16.4 to 16.7: documentation criteria checked by reading (tasks 11.1 and 11.2). 16.8: P20 (7.15) |
+| 15 | Tests | All of the above | This table. 15.13 (quality gates): see the review document |
+| 16 | Rate limits, errors, dependencies, documentation | `api/*` (limiter names), `factory.py` (error codes, `PUBLIC_ROUTES`), `docs/` | 16.2 and 16.1: tasks 7.5, 7.17 (ROUTES, LIFEDB). 16.3: no dependency added, see `DEPENDENCIES.md`. 16.4 to 16.7: documentation criteria checked by reading (tasks 11.1 and 11.2). 16.8: P20 (7.15) |
 
 ### Property to requirement index (spec 04)
 
 | Property | Subject | Criteria | Task | Status |
 |---|---|---|---|---|
-| P1 | Slug validation matches the reference rule | 1.4, 1.11, 14.1 | 2.4, 9.5 | Pending (optional) |
-| P2 | Application field validation | 1.3, 7.8, 14.1 | 4.2, 9.6 | Pending (optional) |
-| P3 | Unknown and forbidden body fields rejected | 1.2, 3.6, 6.9, 7.6, 8.5, 15.9 | 7.6 | Pending (optional) |
-| P4 | Decisions follow the transition table | 2.3, 3.2 to 3.7, 3.9 | 2.5, 7.16 | Pending (optional) |
-| P5 | Status access matrix | 4.2, 6.5, 7.7, 8.4, 9.1 to 9.3, 9.7, 9.8 | 2.6, 7.7 | Pending (optional) |
-| P6 | Missing and inaccessible resources look identical | 6.3, 6.4, 9.7, 11.3 | 7.8 | Pending (optional) |
-| P7 | Cross-organization isolation | 6.1, 6.8, 10.9, 10.10, 15.1 | 7.9 | Pending (optional) |
-| P8 | Exactly one active owner at every committed state | 2.5 to 2.7, 5.4, 5.6, 8.1 to 8.3 | 7.18 | Pending (optional) |
-| P9 | Pending applications per creator never exceed three | 1.7 | 7.18 | Pending (optional) |
-| P10 | Audit rows match committed changes | 3.9, 12.1 to 12.3, 12.7, 12.8 | 7.19 | Pending (optional) |
-| P11 | Audit metadata free of secrets and personal data | 2.10, 12.2, 12.6 | 1.3 | Pending (optional) |
-| P12 | Creation is atomic | 5.1, 5.2, 12.4, 15.6 | 7.20 | Pending (optional) |
-| P13 | Suspend then reinstate preserves data | 9.5, 9.6 | 7.21 | Pending (optional) |
-| P14 | Public view exposes only approved Public_Fields | 9.4, 11.1, 11.2, 11.5, 11.7 | 7.10 | Pending (optional) |
-| P15 | Models expose fields by caller kind | 7.4 | 4.3 | Pending (optional) |
-| P16 | My organizations returns the caller's active memberships | 7.1, 7.2 | 7.11 | Pending (optional) |
-| P17 | Platform list filters and orders | 3.1 | 7.12 | Pending (optional) |
-| P18 | Non-administrators cannot use platform routes | 4.2 to 4.4, 4.6 | 7.13 | Pending (optional) |
-| P19 | Settings update changes only name and description | 7.5 | 7.14 | Pending (optional) |
-| P20 | Logs exclude personal and secret data | 16.8 | 7.15 | Pending (optional) |
-| P21 | Current organization resolution | 14.5 | 9.7 | Pending (optional) |
-| P22 | Organization ID appears only in the path | 14.16 | 9.8 | Pending (optional) |
+| P1 | Slug validation matches the reference rule | 1.4, 1.11, 14.1 | 2.4, 9.5 | Passing (PURE, FE-PROP) |
+| P2 | Application field validation | 1.3, 7.8, 14.1 | 4.2, 9.6 | Passing (PURE, FE-PROP) |
+| P3 | Unknown and forbidden body fields rejected | 1.2, 3.6, 6.9, 7.6, 8.5, 15.9 | 7.6 | Passing (LIFEDB) |
+| P4 | Decisions follow the transition table | 2.3, 3.2 to 3.7, 3.9 | 2.5, 7.16 | Passing (PURE, LIFEDB) |
+| P5 | Status access matrix | 4.2, 6.5, 7.7, 8.4, 9.1 to 9.3, 9.7, 9.8 | 2.6, 7.7 | Passing (PURE, ISODB) |
+| P6 | Missing and inaccessible resources look identical | 6.3, 6.4, 9.7, 11.3 | 7.8 | Passing (ISODB) |
+| P7 | Cross-organization isolation | 6.1, 6.8, 10.9, 10.10, 15.1 | 7.9 | Passing (ISODB, MIGDB) |
+| P8 | Exactly one active owner at every committed state | 2.5 to 2.7, 5.4, 5.6, 8.1 to 8.3 | 7.18 | Passing (STATEDB) |
+| P9 | Pending applications per creator never exceed three | 1.7 | 7.18 | Passing (STATEDB, LIFEDB) |
+| P10 | Audit rows match committed changes | 3.9, 12.1 to 12.3, 12.7, 12.8 | 7.19 | Passing (STATEDB) |
+| P11 | Audit metadata free of secrets and personal data | 2.10, 12.2, 12.6 | 1.3 | Passing (MIGDB, LIFEDB) |
+| P12 | Creation is atomic | 5.1, 5.2, 12.4, 15.6 | 7.20 | Passing (LIFEDB) |
+| P13 | Suspend then reinstate preserves data | 9.5, 9.6 | 7.21 | Passing (LIFEDB) |
+| P14 | Public view exposes only approved Public_Fields | 9.4, 11.1, 11.2, 11.5, 11.7 | 7.10 | Passing (ISODB) |
+| P15 | Models expose fields by caller kind | 7.4 | 4.3 | Passing (PURE) |
+| P16 | My organizations returns the caller's active memberships | 7.1, 7.2 | 7.11 | Passing (LIFEDB) |
+| P17 | Platform list filters and orders | 3.1 | 7.12 | Passing (LIFEDB) |
+| P18 | Non-administrators cannot use platform routes | 4.2 to 4.4, 4.6 | 7.13 | Passing (ISODB) |
+| P19 | Settings update changes only name and description | 7.5 | 7.14 | Passing (LIFEDB) |
+| P20 | Logs exclude personal and secret data | 16.8 | 7.15 | Passing (LIFEDB) |
+| P21 | Current organization resolution | 14.5 | 9.7 | Passing (FE-PROP) |
+| P22 | Organization ID appears only in the path | 14.16 | 9.8 | Passing (FE-PROP) |
 
-The NA cases of section 3 that this spec makes testable (NA-01 to NA-06, NA-10, NA-47, NA-51, NA-52, NA-53) are not yet automated, because they depend on the pending tests above.
+The NA cases of section 3 that this spec makes testable (NA-01 to NA-06, NA-10, NA-47, NA-51, NA-52, NA-53) are covered by ISODB and MIGDB (cross-organization 404, foreign writes, platform 403, forged claims).
+
+## 6. Spec `05-membership-rbac`: requirement to code and test
+
+Source: `.kiro/specs/05-membership-rbac/requirements.md` (Requirements 1 to 28), `design.md`, and `tasks.md`.
+
+**Test status.** The implementation tasks (migration, backend, frontend) are done. **None of the optional test tasks is written**: 1.4, 1.5, 3.9, 3.10, 3.11, 5.2 to 5.8, 7.9 to 7.14, and 9.1 (and the document consistency tests, 10.6). No test file named for this spec exists. The "Tests" column therefore records the planned test task, marked "not written", and never claims a passing test. The only test-related deliverables that exist are the shared helper `backend/tests/support_org.py` (task 5.1, 14 personas, no tests) and the confirmation in task 5.9 that existing suites are unaffected. Do not read this table as coverage. The review document (task 11.1) records the real counts once tests exist.
+
+Paths: backend code under `backend/app/` (`rbac/`, `api/memberships.py`, `api/invitations.py`, `auth/tenancy.py`), frontend code under `frontend/src/` (`components/rbac/`, `lib/rbac/`, `lib/api/invitations.ts`, `routes/`), migration `supabase/migrations/20250101000300_membership_rbac.sql` (MIG2).
+
+| Req | Topic | Code | Tests |
+|---|---|---|---|
+| 1 to 3 | Apply, approve or reject, suspend, reinstate, remove | `rbac/service.py`, `rbac/repository.py`, `api/memberships.py`, MIG2; `routes/membership-applications.tsx`, `routes/members-invitations.tsx` | Not written: 1.5, 3.10, 5.3, 5.7, 7.10 |
+| 4 | Leave an organization | `rbac/service.py`, `api/memberships.py`, MIG2 | Not written: 1.5, 5.5, 5.7 |
+| 5 | Membership state machine | `rbac/transitions.py`, MIG2 | Not written: 3.9 (pure), 3.10 (SQL versus oracle), 5.8 (state machine) |
+| 6, 7 | Last-owner protection, concurrency | MIG2 (owner guard, row locks), `rbac/service.py` | Not written: 1.5, 5.5, 5.8 |
+| 8 to 10 | Create, accept, list, and revoke invitations; token secrecy | `rbac/service.py`, `api/invitations.py`, MIG2; `routes/invitation-accept.tsx`, `components/rbac/copy-once-field.tsx` | Not written: 5.6, 7.14 |
+| 11, 12 | Permission catalog, role templates | `rbac/catalog.py`, MIG2 (seeds); `lib/rbac/schemas.ts` | Not written: 1.4, 3.9, 10.6 (catalog versus docs) |
+| 13 to 15 | Roles, privilege escalation rules, role assignment | `rbac/escalation.py`, `rbac/service.py`, `rbac/schemas.py`; `components/rbac/permission-checklist.tsx` | Not written: 3.9, 3.10, 5.2, 5.4, 7.12 |
+| 16, 17 | Authorization from the database, 404 and 403 order | `auth/tenancy.py` (`require_permission`), `rbac/repository.py`, MIG2 helpers | Not written: 3.11 (route table), 5.2 (matrix), 5.3 (isolation), 5.4 |
+| 18 | RLS and database privileges | MIG2 | Not written: 1.4, 1.5, 5.3 |
+| 19 | Input validation and data privacy | `rbac/schemas.py` (`extra="forbid"`) | Not written: 3.11, 5.4, 5.7 |
+| 20 | Audit | `rbac/service.py`, MIG2 (audit extensions) | Not written: 1.5, 5.7 |
+| 21 to 23 | Frontend screens, navigation gating, responsive layout and accessibility | `routes/`, `components/rbac/`, `permission-gate.tsx`, `section-tabs.tsx` | Not written: 7.9 to 7.13, 9.1 |
+| 24, 25 | Backend, database, and frontend test coverage | This table | Not met until the optional test tasks are written |
+| 26 | Documentation | `docs/RBAC_MATRIX.md`, `API_PLAN.md`, `DATABASE_SCHEMA.md`, `ORGANIZATION_STATUS_ACCESS.md`, `SECURITY_BASELINE.md`, `TEST_DATABASE.md`, this file (tasks 10.1 to 10.5) | Not written: 10.6 (document-versus-code consistency tests) |
+| 27 | Review file and verdict | `docs/reviews/05-membership-rbac-REVIEW.md` (task 11.1) | Pending |
+| 28 | Scope limits | Whole spec | None (documentation criterion) |
+
+Negative authorization cases that this spec will make testable (NA-05 to NA-18, NA-47, NA-48, NA-52, NA-53) have no spec-05 test yet. Their coverage from spec 04 (section 5) applies only to organization-level behavior, not to membership or role endpoints.

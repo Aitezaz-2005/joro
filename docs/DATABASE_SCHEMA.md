@@ -26,7 +26,7 @@ Scope: exactly 21 tables. Related: `ARCHITECTURE.md`, `RBAC_MATRIX.md`, `STORAGE
 | D-03 | Membership, role, and registration history is stored as `audit_logs` entries with `before` and `after` status in metadata. `membership_roles` also keeps history through `revoked_at`. No separate `*_history` tables. | Fixed table list. `REQUIREMENTS.md` R-MEM-2 mentions a "membership history row". An audit entry written in the same transaction satisfies the intent. | APPROVED |
 | D-04 | Expense approval state lives only in `expense_approvals`. | Financial transactions cannot be updated. | Proposed |
 | D-05 | Capacity is per `event_ticket_types.capacity`. A free event has one ticket type with price 0. | Single place for price snapshot and capacity lock. | Proposed |
-| D-06 | Join request rejection sets membership status to `removed` with an audit entry. | `GLOSSARY.md` fixes four membership statuses. | APPROVED |
+| D-06 | Join request rejection sets membership status to `removed` with an audit entry. | `GLOSSARY.md` fixes four membership statuses. | SUPERSEDED by `05-membership-rbac` (section 8): six statuses, rejection sets `rejected`. |
 | D-07 | Income entered by a user counts in the cashbook balance immediately. Only expenses need approval. | `SCOPE.md`: one-step expense approval. | APPROVED |
 | D-08 | Payment proof metadata is stored on `payment_attempts`, not in `documents`. | Different bucket, access rule, and lifecycle. | Proposed |
 
@@ -115,7 +115,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 - **PK:** `id`.
 - **Organization ownership:** `organization_id`.
 - **FKs:** `(organization_id)` to `organizations`. `user_id` to `profiles(id)`. `decided_by` to `profiles(id)`.
-- **Columns of note:** `status` (`pending`, `active`, `suspended`, `removed`), `is_owner boolean default false`, `requested_at`, `decided_at`, `status_changed_at`.
+- **Columns of note:** `status` (six values since `05-membership-rbac`: `pending`, `active`, `rejected`, `suspended`, `left`, `removed`; see section 8.2), `is_owner boolean default false`, `requested_at`, `decided_at`, `status_changed_at`, `joined_at` (section 8.3).
 - **Constraints:** `UNIQUE (organization_id, user_id)` (a user has one row per organization, rejoining reuses the row). `UNIQUE (organization_id, id)`. Partial `UNIQUE (organization_id) WHERE is_owner`. `CHECK (NOT is_owner OR status = 'active')`. Trigger: `is_owner` can change only inside the ownership transfer function. Removal of the owner row is rejected.
 - **Indexes:** `(user_id, status)`. `(organization_id, status)`. The unique keys above.
 - **Deletion:** never. Status `removed`.
@@ -126,6 +126,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 - **Purpose:** Core-team invitation with a single-use hashed token and expiry.
 - **PK:** `id`.
 - **Organization ownership:** `organization_id`.
+- **Delivered shape:** superseded by section 8.4. Roles are held in `organization_invitation_roles` (up to 5 per invitation), there is no `role_id` column here, and the expiry cap is 7 days.
 - **FKs:** `(organization_id, role_id)` to `organization_roles`. `invited_by` to `profiles(id)`. `accepted_by` to `profiles(id)`.
 - **Columns of note:** `email citext`, `token_hash char(64)`, `status` (`pending`, `accepted`, `revoked`, `expired`), `expires_at`, `accepted_at`, `revoked_at`.
 - **Constraints:** The token is 32 random bytes from `secrets`, shown once in the invitation link and stored only as `token_hash` (SHA-256 hex). `UNIQUE (token_hash)`. Single use: a second acceptance finds no `pending` row and fails. Partial `UNIQUE (organization_id, email) WHERE status = 'pending'`. `expires_at > created_at` and `expires_at <= created_at + interval '14 days'`. The role cannot be the Owner role (trigger). Acceptance is a guarded update `WHERE status = 'pending' AND expires_at > now()`.
@@ -151,6 +152,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 - **PK:** `id`.
 - **Organization ownership:** `organization_id`.
 - **FKs:** `organization_id` to `organizations`.
+- **Delivered shape:** superseded by sections 8.5 and 8.6. Columns are `template_key`, `is_owner_role`, `created_by`, `created_at`, `updated_at`. There is no `archived_at` or `is_system`, and an unused role is hard-deleted.
 - **Columns of note:** `name`, `description`, `is_owner_role boolean`, `is_system boolean`, `archived_at`.
 - **Constraints:** `UNIQUE (organization_id, id)`. Partial `UNIQUE (organization_id, lower(name)) WHERE archived_at IS NULL`. Partial `UNIQUE (organization_id) WHERE is_owner_role`. The owner role cannot be archived or edited (trigger).
 - **Indexes:** the unique keys above.
@@ -171,6 +173,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 
 ### 4.9 membership_roles
 - **Purpose:** Assigns a role to a membership, with history.
+- **Delivered shape:** superseded by section 8.5. The PK is `(organization_id, membership_id, role_id)`, there are no `revoked_at` or `revoked_by` columns, and a revoked assignment is deleted. History lives in `membership.role_assigned` and `membership.role_revoked` audit rows.
 - **PK:** `id`.
 - **Organization ownership:** `organization_id`.
 - **FKs:** `(organization_id, membership_id)` to `organization_memberships`. `(organization_id, role_id)` to `organization_roles`. `assigned_by`, `revoked_by` to `profiles(id)`.
@@ -343,7 +346,7 @@ Common RLS helper names: `app.current_user_id()`, `app.is_active_member(org)`, `
 
 ## 6. Seed requirements
 
-Migrations seed the `permissions` catalog and the `organization_categories` lookup. Role templates (`RBAC_MATRIX.md` section 3) are created for an organization when Platform Administrator approves it. Demo Seed Data (two organizations with an owner, an administrator, and a member each) is a separate command and the only place university wording may appear.
+Migrations seed the `permissions` catalog and the `organization_categories` lookup. Role templates (`RBAC_MATRIX.md` section 3) are created for an organization when the `organizations` row is inserted (section 8.7), and the migration backfills existing organizations. Demo Seed Data (two organizations with an owner, an administrator, and a member each) is a separate command and the only place university wording may appear.
 
 ## 7. Delivered by `04-organization-tenancy`
 
@@ -378,3 +381,152 @@ Migration `supabase/migrations/20250101000200_organizations_tenancy.sql`.
 **Rollback.** The migration starts with a manual ROLLBACK NOTE comment block, because Supabase CLI migrations have no down step.
 
 Access by organization status: `ORGANIZATION_STATUS_ACCESS.md`.
+
+## 8. Delivered by `05-membership-rbac`
+
+Migration `supabase/migrations/20250101000300_membership_rbac.sql`. Where this section differs from the design text in section 4, this section describes the delivered schema. Like the earlier migrations, it begins with manual ROLLBACK NOTE comment blocks.
+
+### 8.1 Summary
+
+New tables: `permissions`, `organization_roles`, `role_permissions`, `membership_roles`, `organization_invitations`, `organization_invitation_roles`. Changed tables: `organization_memberships` (statuses, `joined_at`) and `audit_logs` (`subject_user_id`). RLS is enabled and forced on all six new tables. `anon`, `authenticated`, and `PUBLIC` have no privileges on them. `app_authenticated` has SELECT only. There is no INSERT, UPDATE, or DELETE policy or grant. Every write goes through the functions in 8.9.
+
+### 8.2 Membership statuses
+
+`memberships_status_chk` allows six values. Joro uses these terms in code and UI.
+
+| Status | Meaning |
+|---|---|
+| `pending` | A join request awaits a decision. |
+| `active` | The user is a member. |
+| `rejected` | A join request was declined. The user may apply again. |
+| `suspended` | Membership is paused. Roles are kept. |
+| `left` | The user left. The user may apply again. |
+| `removed` | A member was removed. Only an invitation (`accept`) restores it. |
+
+`app.next_membership_status(current_status, decision)` is the single state table. It returns NULL for an illegal pair.
+
+| Decision | From | To |
+|---|---|---|
+| `apply` | `rejected`, `left` | `pending` |
+| `approve` | `pending` | `active` |
+| `reject` | `pending` | `rejected` |
+| `suspend` | `active` | `suspended` |
+| `reinstate` | `suspended` | `active` |
+| `remove` | `active`, `suspended` | `removed` |
+| `leave` | `active` | `left` |
+| `accept` (invitation) | `pending`, `rejected`, `left`, `removed` | `active` |
+
+The trigger `memberships_transition_guard` (BEFORE UPDATE OF `status`, not `SECURITY DEFINER`) raises SQLSTATE `23514` when `OLD.status` to `NEW.status` is not produced by any decision. It runs after `memberships_owner_guard`. Index `memberships_org_status_changed_idx` on `(organization_id, status, status_changed_at DESC)` serves member lists.
+
+### 8.3 `joined_at`
+
+`organization_memberships.joined_at timestamptz NULL` records when the user became a member. Trigger `memberships_set_joined_at` (BEFORE INSERT OR UPDATE) sets it on an insert with status `active`, and on any change to `active` from `pending`, `rejected`, `left`, or `removed`. Reinstatement from `suspended` keeps the old value. The migration backfills active rows with `COALESCE(decided_at, created_at)`. `app_authenticated` has no UPDATE privilege on the column. It reads it through the existing table SELECT grant.
+
+### 8.4 Invitations and invitation roles
+
+`organization_invitations` (design 4.5, as delivered):
+
+- Columns: `id`, `organization_id`, `email citext`, `token_hash char(64)`, `status`, `invited_by`, `created_at`, `expires_at`, `accepted_by`, `accepted_at`, `revoked_by`, `revoked_at`. No `role_id` column.
+- Constraints: `UNIQUE (organization_id, id)`, `UNIQUE (token_hash)`, `token_hash ~ '^[0-9a-f]{64}$'`, email at most 254 characters and one `@`, `status IN ('pending', 'accepted', 'revoked', 'expired')`, `expires_at > created_at AND expires_at <= created_at + interval '7 days'`, and accepted and revoked column pairs that must agree with `status`.
+- Indexes: partial unique `(organization_id, email) WHERE status = 'pending'`, and `(organization_id, status, created_at DESC)`.
+- Column privilege: `app_authenticated` has column-level SELECT that omits `token_hash`. The hash is never readable through the API role.
+- RLS: SELECT when `app.has_permission(organization_id, 'team.invite')`.
+
+`organization_invitation_roles` links an invitation to the roles it grants:
+
+- PK `(organization_id, invitation_id, role_id)`. Composite FKs to `organization_invitations (organization_id, id)` and `organization_roles (organization_id, id)`, both `ON DELETE CASCADE`. Index `(organization_id, role_id)`.
+- Trigger `invitation_roles_guard` rejects the owner role.
+- At most 5 roles per invitation, checked in `app.create_invitation`.
+- RLS: SELECT when the caller holds `team.invite`.
+
+### 8.5 Roles, permission columns, and assignments
+
+`permissions` (global, 21 seeded rows):
+
+| Column | Notes |
+|---|---|
+| `id uuid` | PK. |
+| `code text` | Unique, `^[a-z_]+\.[a-z_]+$`. |
+| `description text` | Not empty. |
+| `area text` | One of `organization`, `membership`, `team`, `roles`, `events`, `registrations`, `payments`, `attendance`, `finance`, `documents`, `announcements`, `audit`. |
+| `is_enforced boolean` | `true` when a delivered function checks the code now. `true` for `members.view`, `members.manage`, `team.invite`, `roles.manage`. `false` for the other 17, which later specs enforce. |
+| `sort_order smallint` | Unique. Gives the catalog a stable order. |
+
+RLS: SELECT for any `app_authenticated` session.
+
+`organization_roles`:
+
+- Columns: `id`, `organization_id`, `name`, `description` (default `''`), `template_key`, `is_owner_role`, `created_by`, `created_at`, `updated_at`.
+- Constraints: `UNIQUE (organization_id, id)`, name 2 to 50 characters after trimming, description at most 200, `template_key IN ('owner', 'administrator', 'treasurer', 'event_manager', 'member')` or NULL, and `is_owner_role = (template_key IS NOT DISTINCT FROM 'owner')`.
+- Indexes: unique `(organization_id, lower(name))`, partial unique `(organization_id, template_key) WHERE template_key IS NOT NULL`, partial unique `(organization_id) WHERE is_owner_role`.
+- Trigger `roles_owner_locked` rejects UPDATE and DELETE of the owner role.
+- RLS: SELECT for active members.
+
+`role_permissions`: PK `(organization_id, role_id, permission_id)`. Composite FK to `organization_roles` with `ON DELETE CASCADE`. FK to `permissions(id)`. Index `(permission_id)`. Trigger `role_permissions_owner_locked` rejects any change to the owner role's grants, except while `app.seed_role_templates` has set the transaction-local setting `app.role_seed` to `on`. The owner holds every catalog code implicitly. RLS: SELECT for active members.
+
+`membership_roles`: PK `(organization_id, membership_id, role_id)`. Composite FK to `organization_memberships` and `organization_roles` (`ON DELETE RESTRICT`). Columns `assigned_by`, `assigned_at`. Index `(organization_id, role_id)`. Trigger `membership_roles_guard` rejects the owner role and rejects any role for the owner membership. RLS: SELECT through `app.can_see_membership_roles` (own active membership, `members.view`, or `roles.manage`).
+
+### 8.6 Role deletion behavior
+
+- A role is hard-deleted by `app.delete_role`. There is no archive.
+- A role held by any membership is not deleted. The function raises `role_in_use`, and the foreign key from `membership_roles` (`ON DELETE RESTRICT`) backs it up.
+- Deleting a role cascades to its `role_permissions` rows and to `organization_invitation_roles` rows. Pending invitations stay valid without that role. The `role.deleted` audit row records `pending_invitations_affected`.
+- The owner role cannot be deleted (`role_locked`, and the `roles_owner_locked` trigger).
+- Removing or rejecting a member, or a member leaving, deletes that membership's `membership_roles` rows. The audit metadata keeps `cleared_role_ids`.
+- Limits: 25 roles per organization, 50 pending invitations per organization.
+
+### 8.7 Seeding on organization insert
+
+`app.seed_role_templates(org)` creates five template roles for one organization and grants their permissions. It is idempotent: an existing template is left untouched, including edits to its grants. It writes no audit row.
+
+| `template_key` | Grants |
+|---|---|
+| `owner` | All 21 codes, written only during seeding. |
+| `administrator` | All 21 codes. |
+| `treasurer` | `payments.verify`, `finance.view`, `finance.record`, `finance.adjust`, `documents.upload`, `documents.view_restricted`. |
+| `event_manager` | `members.view`, `events.manage`, `events.publish`, `registrations.view`, `attendance.scan`, `attendance.view`, `documents.upload`, `announcements.manage`. |
+| `member` | None. |
+
+The trigger `organizations_seed_roles` (AFTER INSERT on `organizations`, `SECURITY DEFINER`) calls the function, so templates exist from registration, before approval. The migration also runs the function for every organization that existed before it.
+
+### 8.8 `subject_user_id` and `audit.append_internal`
+
+`audit_logs.subject_user_id uuid NULL REFERENCES profiles(id)` names the user an action was done to (an applicant, a member, an invitee). `actor_user_id` stays the person who acted. Partial index `audit_logs_subject_idx` on `(organization_id, subject_user_id, seq DESC) WHERE subject_user_id IS NOT NULL`. The immutability triggers, the secret-key trigger, and the 8 KB cap apply unchanged.
+
+`audit.append_internal(action, org, target_type, target_id, subject, request_id, metadata)` is the audit writer for the membership functions. It is `SECURITY DEFINER` with a fixed `search_path`. It takes the actor from `app.current_user_id()` (never from an argument), raises `42501` without a verified caller, and returns the new row id. Unlike `audit.append`, it does not require the caller to be an active member, because an applicant or invitee is not yet one. Execute is revoked from `PUBLIC`, `anon`, `authenticated`, and `app_authenticated`. Only the other `SECURITY DEFINER` functions call it.
+
+Audit actions written: `membership.requested`, `membership.approved`, `membership.rejected`, `membership.suspended`, `membership.reinstated`, `membership.removed`, `membership.left`, `membership.role_assigned`, `membership.role_revoked`, `role.created`, `role.updated`, `role.deleted`, `invitation.created`, `invitation.revoked`, `invitation.accepted`. Metadata holds IDs, status values, and permission codes. It never holds an email address or token.
+
+### 8.9 Function list
+
+All functions are in schema `app` (plus `audit.append_internal`), with a fixed `search_path`. Mutating functions take the membership lock first (`app.lock_membership_set`), then check organization status and permission, then write the change and its audit row in one transaction.
+
+**Callable by `app_authenticated` (API entry points)**
+
+| Function | Permission | Purpose |
+|---|---|---|
+| `apply_for_membership(slug, request_id)` | Any user | Create or renew a `pending` application. |
+| `decide_membership(org, membership, decision, request_id)` | `members.manage` | Approve, reject, suspend, reinstate, or remove. Not for self or the owner (suspend, remove). |
+| `leave_organization(org, request_id)` | Active member, not owner | Set `left` and clear roles. |
+| `set_membership_roles(org, membership, role_ids, request_id)` | `roles.manage` | Replace a member's roles. Not for self, an inactive member, or the owner. |
+| `create_role(org, name, description, codes, request_id)` | `roles.manage` | Create a role with permissions. |
+| `update_role(org, role_id, name, description, codes, request_id)` | `roles.manage` | Rename, edit, or change permissions. NULL arguments leave a part unchanged. |
+| `delete_role(org, role_id, request_id)` | `roles.manage` | Delete an unused role. |
+| `create_invitation(org, email, role_ids, token_hash, request_id)` | `team.invite` | Store a hashed token with up to 5 roles. |
+| `revoke_invitation(org, invitation_id, request_id)` | `team.invite` | Revoke a pending invitation. |
+| `accept_invitation(token_hash, request_id)` | Verified email matching the invitation | Activate the membership and grant the roles. |
+| `list_members(org, status_filter, core_team, page_limit, page_offset)` | `members.view` | Paged member list. Page size at most 50. |
+| `member_directory(org, page_limit, page_offset)` | Active member | Display names of active members. |
+| `my_applications()` | Any user | The caller's `pending` and `rejected` applications. |
+| `next_membership_status(current_status, decision)` | None | Pure state table (8.2). |
+| `my_permission_codes(org)` | None | Codes of the caller's active membership. Owner gets all. |
+| `has_permission(org, code)` | None | Used by RLS policies and the API. |
+| `can_see_membership_roles(org, membership)` | None | Used by the `membership_roles` policy. |
+
+**Internal (no grant to `app_authenticated`)**
+
+`codes_of_membership`, `role_codes`, `caller_can_grant`, `org_is_approved`, `lock_membership_set`, `require_operational`, `require_permission`, `inviter_still_allowed`, `raise_membership_conflict`, `seed_role_templates`, `organizations_seed_roles`, and the guard trigger functions `memberships_transition_guard`, `memberships_set_joined_at`, `roles_owner_locked`, `role_permissions_owner_locked`, `membership_roles_guard`, `invitation_roles_guard`.
+
+**Escalation rule.** Granting, revoking, creating, editing, or deleting roles, and acting on a member with `suspend`, `reinstate`, or `remove`, requires the caller to be the owner or to hold every permission involved (`app.caller_can_grant`). Otherwise the function raises `escalation_not_allowed`.
+
+**Error vocabulary.** Functions raise SQLSTATE `P0001` with a stable message (`not_found`, `invalid_transition`, `self_change_not_allowed`, `owner_protected`, `role_locked`, `role_in_use`, `role_name_taken`, `role_limit_reached`, `invitation_exists`, `invitation_limit_reached`, `escalation_not_allowed`, `membership_not_active`, `owner_cannot_hold_roles`, `organization_not_operational`, `application_pending`, `already_member`, `membership_suspended`, `membership_removed`). Permission and identity failures use `42501` (`forbidden`, `email_not_verified`). The backend maps these messages to HTTP responses.

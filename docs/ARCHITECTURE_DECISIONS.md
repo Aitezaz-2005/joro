@@ -55,6 +55,14 @@ Vercel (frontend), Supabase (DB/Auth/Storage), GitHub Actions (CI). **Proposed**
 ## ADR-013 Dependencies. Accepted
 Every dependency added must be justified in the PR and in this repository's docs. Initial proposed backend set: fastapi, uvicorn, pydantic, pydantic-settings, sqlalchemy[asyncio], asyncpg, pyjwt (JWT verification), httpx, structlog, python-multipart (uploads), pytest, pytest-asyncio, ruff, mypy, pip-audit. Purposes are stated in the plan.
 
+## ADR-014 Visual theme. Accepted
+The user chose the **Official Blue** Stitch theme in `design/stitch_remix_of_joro_community_operations_platform - Official Blue theme/` over Midnight Slate and Terracotta (decision UI-1, spec `05b-ui-alignment`). The exports (`screen.png`, `code.html`) are visual references only. The generated HTML is not copied into the app: the theme becomes Tailwind tokens in `frontend/src/index.css` and the screens are rebuilt from reusable React components.
+
+- **Tokens.** The light palette (primary `#1D4ED8`, background `#F7F8FA`, on-surface `#0F1C3F`, outline-variant `#E2E6EE`, error `#BA1A1A`, success, warning, info, and their containers), radius (`sm` 8 px, default 10 px, `md` 12 px, `lg` 14 px), the spacing scale (4 to 64 px, as Tailwind's numeric scale on a 4 px unit), the type scale (display to label), and the motion durations. The dark palette is not adopted: no dark mode is in scope.
+- **Fonts.** Wix Madefor Display (headings), Instrument Sans (body and labels), Spline Sans Mono (codes and times). They are self-hosted from `@fontsource` packages, not loaded from Google Fonts, so no third-party request is made at page load.
+- **Icons.** `lucide-react`, the icon library that `frontend/components.json` already names for shadcn/ui (P-8), in place of the Material Symbols font in the exports.
+- **Content.** Only screens and actions that exist are built. Design content that is out of scope (pricing, testimonials, contact form, statistics, events, finances, members) or that uses university wording ("society", "club") is left out.
+
 ## Open decisions requiring approval
 1. Python version pin (3.12 or 3.13 recommended over local 3.15).
 2. Node LTS pin.
@@ -66,7 +74,7 @@ Every dependency added must be justified in the PR and in this repository's docs
 
 ## Decision register
 
-One table for every decision that needs user confirmation. All 16 items were approved as recommended by the user. Status is `APPROVED`. Approval records the decision only. No implementation, dependency, or migration is created by it. The table lists P-1 to P-9, then D-01 to D-03, D-06, D-07, and S-1 to S-2. Other D-rows (D-04, D-05, D-08) are marked "Proposed" in `DATABASE_SCHEMA.md` section 2 and are not tracked here. Details: `DATABASE_SCHEMA.md` section 2, `STORAGE_SECURITY.md`, `ARCHITECTURE.md` section 18, ADR-003, ADR-004, ADR-005, ADR-011, ADR-012.
+One table for every decision that needs user confirmation. All 16 items were approved as recommended by the user. Status is `APPROVED`. Approval records the decision only. No implementation, dependency, or migration is created by it. The table lists P-1 to P-9, then D-01 to D-03, D-06, D-07, S-1 to S-2, and UI-1 (added later, see ADR-014). Other D-rows (D-04, D-05, D-08) are marked "Proposed" in `DATABASE_SCHEMA.md` section 2 and are not tracked here. Details: `DATABASE_SCHEMA.md` section 2, `STORAGE_SECURITY.md`, `ARCHITECTURE.md` section 18, ADR-003, ADR-004, ADR-005, ADR-011, ADR-012.
 
 | ID | Question | Recommended option | Alternatives | Effect if rejected | Status |
 |---|---|---|---|---|---|
@@ -86,3 +94,4 @@ One table for every decision that needs user confirmation. All 16 items were app
 | D-07 | Does income entered by a user need approval before it counts? | Income counts in the cashbook balance immediately. Only expenses need one-step approval. | Require approval for income as well. | Cashbook balance rules, approval schema, and finance tests change. `SCOPE.md` describes one-step expense approval only. | APPROVED |
 | S-1 | What are the upload size caps? (`STORAGE_SECURITY.md`) | 10 MB for documents, 5 MB for payment proofs and receipts, 2 MB for public images (logo and cover). | Other caps per purpose. | The 413 `payload_too_large` limits, upload validation, and storage tests change. Needed before Stage 8. | APPROVED |
 | S-2 | How is the QR token shown again, given only its hash is stored? | Rotate the ticket token on each "show ticket" call (new token and hash, old token invalid). Two devices cannot show the same ticket at once. | Store the token encrypted for repeat display, which adds key management. | Key management is added. Ticket schema, show-ticket endpoint, and check-in tests change. Needed before Stage 5. | APPROVED |
+| UI-1 | Which Stitch theme does the frontend follow? (ADR-014) | Official Blue, with light tokens, self-hosted fonts, and `lucide-react` icons. | Midnight Slate or Terracotta from the same exports. | Tokens in `frontend/src/index.css`, fonts, and screen styling change. Behavior and tests stay the same. | APPROVED (chosen by the user for spec `05b-ui-alignment`) |

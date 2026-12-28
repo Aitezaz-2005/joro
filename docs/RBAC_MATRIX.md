@@ -1,113 +1,186 @@
 # RBAC Matrix
 
-Status: design. Permission names are provisional until the Stage 1 catalog review (`REQUIREMENTS.md` section 9, items 5 and 8). Terms follow `GLOSSARY.md`.
+Status: implemented by spec `05-membership-rbac` (migration `20250101000300_membership_rbac.sql`, `backend/app/rbac`, `backend/app/api/{memberships,roles,invitations}.py`). The permission catalog is fixed at 21 codes. Terms follow `GLOSSARY.md`.
 
-Related: `ARCHITECTURE.md` sections 5 to 7, `API_PLAN.md`, `DATABASE_SCHEMA.md`.
+Related: `ARCHITECTURE.md` sections 5 to 7, `API_PLAN.md`, `DATABASE_SCHEMA.md`, `ORGANIZATION_STATUS_ACCESS.md`, `SECURITY_BASELINE.md`.
+
+Sources that must agree: the `permissions` table, `backend/app/rbac/catalog.py` (`PERMISSION_CODES`, `ENFORCED_CODES`, `TEMPLATES`), and the tables in this document. Database-backed checks of that agreement are written but are not claimed as run here. This document describes the code. It is not a test report.
 
 ## 1. Levels
 
 | Level | Source of truth | Notes |
 |---|---|---|
 | Visitor | No token | Public routes only |
-| Registered User | Valid JWT, `profiles.status = 'active'` | Own profile, own memberships, organization registration, join requests |
-| Platform Administrator | `profiles.is_platform_admin` in the database | Only `/platform/...` routes. Not a member of any organization by default |
-| Member | Active Organization Membership | Baseline rights below. No permission row needed |
-| Core Team member / Organization Administrator | Active membership plus roles from `membership_roles` | Permissions are the union of the assigned roles |
-| Organization Owner | `organization_memberships.is_owner` | Holds every catalog permission implicitly. Cannot be removed by others |
+| Registered User | Valid JWT, `profiles.status = 'active'` | Own profile, own memberships, organization registration, applying to join, accepting an invitation |
+| Platform Administrator | `profiles.is_platform_admin` in the database | Only `/platform/...` routes. Never read from a token claim |
+| Member | Active Organization Membership in an approved organization | Baseline rights in section 4. No permission row needed |
+| Core Team member / Organization Administrator | Active membership plus roles in `membership_roles` | Permissions are the union of the assigned roles |
+| Organization Owner | `organization_memberships.is_owner` | Holds every catalog permission implicitly. Holds no role rows. Cannot be suspended, removed, or leave |
 
-## 2. Permission catalog (provisional, 21 permissions)
+Permissions are read from the database on every request. Token claims named `roles`, `permissions`, `is_owner`, or `is_platform_admin` are ignored.
 
-| Code | Allows |
-|---|---|
-| `org.settings.manage` | Edit organization name, description, logo |
-| `members.view` | List members and membership requests |
-| `members.manage` | Approve, reject, suspend, reinstate, remove memberships |
-| `team.invite` | Send and revoke core-team invitations |
-| `roles.manage` | Create, edit, archive roles. Assign and revoke roles (subject to escalation rules) |
-| `events.manage` | Create and edit events and ticket types, cancel own organization's events |
-| `events.publish` | Publish an event |
-| `registrations.view` | List registrations of the organization |
-| `payments.verify` | View payment proofs, approve or reject, in the organization |
-| `attendance.scan` | Scan tickets (check in) |
-| `attendance.view` | View attendance lists and counts |
-| `attendance.reverse` | Reverse a check-in |
-| `finance.view` | View the cashbook, summary, categories, and approvals |
-| `finance.record` | Create income and expense entries and categories |
-| `finance.approve_expense` | Approve or reject an expense (not one's own) |
-| `finance.adjust` | Create adjustment entries |
-| `documents.upload` | Upload documents |
-| `documents.manage` | Archive documents, change access level, view all documents |
-| `documents.view_restricted` | View documents with access level `restricted` |
-| `announcements.manage` | Create and archive announcements |
-| `audit.view` | Read the organization's audit log |
+## 2. Permission catalog (21 permissions, closed)
 
-Not permissions: ownership transfer (owner only), Platform Administrator actions (database flag), organization registration (any registered user).
+"Enforced now" is Yes when a backend route of spec 05 requires the code. No means the code is stored, assignable to roles, and shown in the UI with a "Not enforced yet" label, and no route checks it until a later spec adds the matching feature.
 
-## 3. Role templates (created on organization approval, editable except Owner)
+| Code | Area | Enforced now | Allows |
+|---|---|---|---|
+| `org.settings.manage` | organization | No | Edit organization name, description, logo. `PATCH /organizations/{id}` stays owner-only in this stage |
+| `members.view` | membership | Yes | List members and membership applications with email and status |
+| `members.manage` | membership | Yes | Approve, reject, suspend, reinstate, remove memberships |
+| `team.invite` | team | Yes | Create, list, and revoke core-team invitations |
+| `roles.manage` | roles | Yes | Create, edit, delete roles. Assign and clear roles on members (subject to section 5) |
+| `events.manage` | events | No | Create and edit events and ticket types |
+| `events.publish` | events | No | Publish an event |
+| `registrations.view` | registrations | No | List registrations of the organization |
+| `payments.verify` | payments | No | View payment proofs, approve or reject |
+| `attendance.scan` | attendance | No | Scan tickets (check in) |
+| `attendance.view` | attendance | No | View attendance lists and counts |
+| `attendance.reverse` | attendance | No | Reverse a check-in |
+| `finance.view` | finance | No | View the cashbook, summary, categories, and approvals |
+| `finance.record` | finance | No | Create income and expense entries and categories |
+| `finance.approve_expense` | finance | No | Approve or reject an expense (not one's own) |
+| `finance.adjust` | finance | No | Create adjustment entries |
+| `documents.upload` | documents | No | Upload documents |
+| `documents.manage` | documents | No | Archive documents, change access level, view all documents |
+| `documents.view_restricted` | documents | No | View documents with access level `restricted` |
+| `announcements.manage` | announcements | No | Create and archive announcements |
+| `audit.view` | audit | No | Read the organization's audit log |
 
-| Permission | Owner (implicit) | Administrator | Event Manager | Treasurer | Scanner | Member (no role) |
-|---|---|---|---|---|---|---|
-| `org.settings.manage` | yes | yes | | | | |
-| `members.view` | yes | yes | yes | | | |
-| `members.manage` | yes | yes | | | | |
-| `team.invite` | yes | yes | | | | |
-| `roles.manage` | yes | yes | | | | |
-| `events.manage` | yes | yes | yes | | | |
-| `events.publish` | yes | yes | yes | | | |
-| `registrations.view` | yes | yes | yes | | | |
-| `payments.verify` | yes | yes | | yes | | |
-| `attendance.scan` | yes | yes | yes | | yes | |
-| `attendance.view` | yes | yes | yes | | yes | |
-| `attendance.reverse` | yes | yes | | | | |
-| `finance.view` | yes | yes | | yes | | |
-| `finance.record` | yes | yes | | yes | | |
-| `finance.approve_expense` | yes | yes | | | | |
-| `finance.adjust` | yes | yes | | yes | | |
-| `documents.upload` | yes | yes | yes | yes | | |
-| `documents.manage` | yes | yes | | | | |
-| `documents.view_restricted` | yes | yes | | yes | | |
-| `announcements.manage` | yes | yes | yes | | | |
-| `audit.view` | yes | yes | | | | |
+Not permissions: ownership transfer (owner only), Platform Administrator actions (database flag), organization registration and applying to join (any registered user), leaving an organization (any non-owner member).
 
-An organization can change any template role except Owner, and can create more roles from the same catalog. The Treasurer template can record and adjust but cannot approve expenses, so the demonstration shows separation of duties with a second person.
+## 3. Role templates
+
+The `organizations_seed_roles` trigger creates these rows for every new organization. A backfill created them for existing organizations. Seeding writes no audit rows. There is no Scanner template. An organization can create a role with only `attendance.scan` and `attendance.view` itself.
+
+The Owner role is locked: it cannot be assigned, invited with, renamed, edited, or deleted, and its permission rows cannot change. Any other template role can be edited or deleted by a caller who passes the section 5 rules. A role is deleted only when no membership holds it.
+
+| Permission | Owner (implicit) | Administrator | Event Manager | Treasurer | Member (no extra permissions) |
+|---|---|---|---|---|---|
+| `org.settings.manage` | yes | yes | | | |
+| `members.view` | yes | yes | yes | | |
+| `members.manage` | yes | yes | | | |
+| `team.invite` | yes | yes | | | |
+| `roles.manage` | yes | yes | | | |
+| `events.manage` | yes | yes | yes | | |
+| `events.publish` | yes | yes | yes | | |
+| `registrations.view` | yes | yes | yes | | |
+| `payments.verify` | yes | yes | | yes | |
+| `attendance.scan` | yes | yes | yes | | |
+| `attendance.view` | yes | yes | yes | | |
+| `attendance.reverse` | yes | yes | | | |
+| `finance.view` | yes | yes | | yes | |
+| `finance.record` | yes | yes | | yes | |
+| `finance.approve_expense` | yes | yes | | | |
+| `finance.adjust` | yes | yes | | yes | |
+| `documents.upload` | yes | yes | yes | yes | |
+| `documents.manage` | yes | yes | | | |
+| `documents.view_restricted` | yes | yes | | yes | |
+| `announcements.manage` | yes | yes | yes | | |
+| `audit.view` | yes | yes | | | |
+
+The Treasurer template can record and adjust but cannot approve expenses, so the demonstration shows separation of duties with a second person. The Member template is a named role with zero permissions. A plain Active member with no role row holds the same rights.
 
 ## 4. Baseline rights without any permission
 
 | Subject | Right | Condition |
 |---|---|---|
-| Registered User | Create organization registration | Email confirmed (APPROVED P-7) |
-| Registered User | Request to join an approved organization | No existing active or pending membership |
-| Registered User | Accept an invitation | Token valid and JWT email matches the invitation email |
-| Member | Read published events, public organization data, `members` audience announcements, `members` access level documents | Active membership |
-| Member | Register for a published event and cancel own registration | Active membership, capacity, ticket sales window |
-| Member | Submit payment proof for own pending payment | Own registration |
-| Member | Show own ticket | Own confirmed registration |
-| Member | Leave the organization | Not the owner |
+| Registered User | Create organization registration | Email confirmed |
+| Registered User | Apply to join an approved organization (`POST /membership-applications`) | No active, pending, suspended, or removed membership. A user who left or was rejected can apply again |
+| Registered User | Accept an invitation (`POST /invitations/accept`) | Token valid and unused, not expired, JWT email confirmed and equal to the invitation email, organization approved, caller not already active or suspended in it |
+| Member | Read own permissions (`GET /organizations/{org}/me/permissions`) | Membership found by the `member` access check. Suspended members get an empty permission set |
+| Member | Read the member directory (display names only) | Active membership in an approved organization |
+| Member | Read the role list | Active membership in an approved organization |
+| Member | Leave the organization | Active, not the owner, organization approved |
+| Member | Read published events, public organization data, own registrations and tickets | Later specs. Not part of spec 05 |
 
-## 5. Escalation and ownership rules
+## 5. Named rules
 
-1. A user may assign a role only if they hold every permission in that role. The Owner is exempt.
-2. A user cannot assign roles to themselves or revoke their own roles (separation).
-3. The Owner role cannot be assigned, created, edited, or archived through role routes.
-4. A role editor cannot add a permission to a role that they do not hold themselves (Owner exempt).
-5. A user cannot revoke or suspend a membership that holds permissions they lack, except the Owner (who can act on anyone but themselves).
-6. Ownership transfer: owner only, to an active member, in one transaction (old `is_owner` false, new `is_owner` true, both audited). The organization always has exactly one owner.
-7. Nobody can edit `profiles.is_platform_admin` through the API. There is no route that sets it.
-8. Suspended and removed members resolve to an empty permission set.
-9. Archived roles stop granting permissions at once (join excludes `archived_at IS NOT NULL`).
+### 5.1 Hold rule (no privilege escalation)
 
-## 6. Resolution outcomes
+A caller may assign, clear, or invite with a role, edit it, or delete it only when the caller holds every permission code in that role (for edits, the codes it holds now plus the codes being added). The Owner is exempt. The same rule applies to suspending, reinstating, and removing a membership: the caller must hold every code the target holds through roles. Approving or rejecting a pending application needs only `members.manage`, since a pending member holds no roles. The pure oracles are `can_grant`, `can_manage_role`, and `can_act_on` in `backend/app/rbac/escalation.py`. The SQL check is `app.caller_can_grant`. Failure returns `escalation_not_allowed`.
+
+### 5.2 Self rule
+
+Nobody can change their own membership status or roles. This includes the Owner. Decisions and role replacement on one's own membership return `self_change_not_allowed`. Leaving is the separate self-service route and is blocked for the Owner.
+
+### 5.3 Owner-role rule
+
+The Owner role cannot be assigned, invited with, created, edited, or deleted through any route (`role_locked`). The owner membership cannot hold role rows (`owner_cannot_hold_roles`). Suspending, removing, or leaving as the Owner returns `owner_protected`. Ownership changes only through `app.transfer_ownership`, never through the routes of spec 05. Triggers and an advisory lock keep exactly one active owner per organization.
+
+### 5.4 Role-clearing rule
+
+A membership holds roles only while it is Active or Suspended. Moving to `left`, `removed`, or `rejected` deletes its `membership_roles` rows in the same transaction. The cleared role IDs go into the audit metadata (`cleared_role_ids`). A user who applies again, or accepts an invitation, starts with no roles, except the roles named in the accepted invitation. Suspension keeps role rows but resolves to an empty permission set.
+
+### 5.5 Role-deletion rule
+
+A role that any membership still holds cannot be deleted (`role_in_use`). Deleting a role removes its permission rows and pending invitation links to it. Role names are unique per organization ignoring case (`role_name_taken`). Limits: 25 roles per organization (`role_limit_reached`), 5 roles per member or invitation, 50 pending invitations per organization (`invitation_limit_reached`).
+
+### 5.6 Other rules
+
+1. Platform Administrator status has no route that sets it.
+2. Foreign-organization membership, role, and invitation IDs return 404, the same as a missing ID.
+3. Request bodies use `extra="forbid"`. `organization_id`, status, `is_owner`, and similar fields are never accepted from the client.
+4. Invitation links are labeled "development simulation". No email is sent. The token is shown once, stored only as a SHA-256 hash, and never written to logs or audit rows.
+
+## 6. Membership statuses
+
+| Status | Resolves permissions | Allowed next statuses (action) |
+|---|---|---|
+| `pending` | No | `active` (approve, accept invitation), `rejected` (reject) |
+| `active` | Yes | `suspended` (suspend), `removed` (remove), `left` (leave) |
+| `suspended` | No (empty set) | `active` (reinstate), `removed` (remove) |
+| `rejected` | No | `pending` (apply), `active` (accept invitation) |
+| `left` | No | `pending` (apply), `active` (accept invitation) |
+| `removed` | No | `active` (accept invitation only). Applying returns `membership_removed` |
+
+The table matches `backend/app/rbac/transitions.py` and the SQL function `app.next_membership_status`. The first application (no row) goes to `pending`, or to `active` by accepting an invitation.
+
+## 7. Route to permission map (spec 05)
+
+The organization ID always comes from the URL path. Every route below also requires the organization to be `approved` (the `operational_member` check runs first, or inside the permission dependency).
+
+| Route | Access |
+|---|---|
+| `GET /permissions` | Any signed-in user |
+| `POST /membership-applications` | Any signed-in user |
+| `GET /me/membership-applications` | Any signed-in user |
+| `POST /invitations/accept` | Any signed-in user (token and email checks inside the database function) |
+| `GET /organizations/{org}/me/permissions` | Member (any membership status that can resolve) |
+| `GET /organizations/{org}/directory` | Operational member |
+| `GET /organizations/{org}/roles` | Operational member |
+| `POST /organizations/{org}/memberships/me/leave` | Operational member |
+| `GET /organizations/{org}/memberships` | `members.view` |
+| `POST /organizations/{org}/memberships/{id}/decision` | `members.manage` plus section 5 |
+| `PUT /organizations/{org}/memberships/{id}/roles` | `roles.manage` plus section 5 |
+| `POST /organizations/{org}/roles` | `roles.manage` plus hold rule |
+| `PATCH /organizations/{org}/roles/{id}` | `roles.manage` plus hold rule |
+| `DELETE /organizations/{org}/roles/{id}` | `roles.manage` plus hold rule |
+| `POST /organizations/{org}/invitations` | `team.invite` plus hold rule on every role |
+| `GET /organizations/{org}/invitations` | `team.invite` |
+| `POST /organizations/{org}/invitations/{id}/revoke` | `team.invite` |
+
+The permission is also re-checked inside each mutating database function after the membership lock is taken, so a request queued behind another that removed the caller's permission fails.
+
+## 8. Resolution outcomes
 
 | Situation | Result |
 |---|---|
 | No token or invalid token | 401 |
 | Valid token, disabled profile | 403 `account_disabled` |
-| Organization ID unknown, or caller not an active member | 404 |
+| Organization ID unknown, or caller has no membership | 404 |
 | Member, permission missing | 403 `forbidden` |
-| Organization `pending`, `rejected`, `suspended` | 403 `organization_not_operational` for members. 404 for non-members |
+| Organization `pending`, `rejected`, `suspended` | Unchanged from `ORGANIZATION_STATUS_ACCESS.md`: 403 `organization_not_operational` for members, 404 for non-members |
 | Object ID exists in another organization | 404 |
-| Separation-of-duties violation | 403 `self_approval_not_allowed` |
+| Hold rule violated | 403 `escalation_not_allowed` |
+| Own membership targeted | 403 `self_change_not_allowed` |
+| Owner targeted for suspend, remove, leave | 409 `owner_protected` |
+| Owner role targeted | 403 `role_locked` |
+| Role still held | 409 `role_in_use` |
+| Database trigger refusal (`23514`) | 409, logged as a defect signal |
 
-## 7. Test matrix requirements
+The exact status code per error code is defined in `backend/app/rbac/errors.py`.
 
-For each permission in section 2: one allow test (a role holding only that permission succeeds on its endpoint) and one deny test (a member with all other permissions and not this one gets 403). For each organization-scoped endpoint: a non-member test (404) and a foreign-object test (404). A traceability script fails when any permission lacks either test.
+## 9. Test matrix requirements
+
+For each enforced permission (`members.view`, `members.manage`, `team.invite`, `roles.manage`): one allow test (a role holding only that permission succeeds on its route) and one deny test (a member with all other permissions and not this one gets 403). For each organization-scoped route: a non-member test (404) and a foreign-object test (404). Codes marked "No" in the Enforced now column have no route to test until a later spec enforces them. The test files and their status are listed in `TRACEABILITY.md` and the review file. The database-backed tests need `JORO_TEST_DATABASE_URL` and are not claimed as run by this document.

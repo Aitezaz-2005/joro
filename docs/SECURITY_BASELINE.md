@@ -47,8 +47,22 @@ Every authenticated route uses the per-user `rate_limit` dependency. The `/api/v
 
 Public routes run as `app_authenticated` with empty claims, so RLS returns no rows from tenant tables and only the view is readable (D-10). They return only the approved Public_Fields and return the same 404 for unknown and non-approved organizations. See `ORGANIZATION_STATUS_ACCESS.md`.
 
+## 3.2 Permissions, escalation, and last-owner rules (spec `05-membership-rbac`)
+
+**Permission checks.** Routes use `require_permission(code)` (access kind `permission`, see `ORGANIZATION_STATUS_ACCESS.md` section 6). Codes come from the fixed catalog of 21 codes. Permissions are read from the database on every request, never from JWT claims (`roles`, `permissions`, `is_owner`, `is_platform_admin` are ignored) and never cached. A failed read returns an error and never grants access. Database functions re-check the permission after taking the membership lock.
+
+**No privilege escalation.** A non-owner can grant, revoke, or edit only what they hold. Creating a role, editing or deleting a role, assigning or removing a role on a member, and creating an invitation each require the actor to hold every permission code involved. Editing or deleting a role requires every current code of that role. The Owner role cannot be edited, deleted, assigned, or invited. A caller cannot change their own membership or roles (`self_change_not_allowed`), and the owner cannot hold assigned roles. A role in use cannot be deleted (`role_in_use`).
+
+**Last owner.** Three layers keep exactly one active owner. (1) Functions refuse leave, suspend, remove, and role assignment on the owner (`owner_protected`). (2) Triggers `memberships_owner_guard` and the deferred `memberships_has_owner` reject any non-active owner row, owner deletion, and `is_owner` changes outside `app.transfer_ownership`. (3) `memberships_transition_guard` enforces the single membership state machine, and `membership_roles_guard` blocks roles on the owner. Every mutating function takes the same membership lock first, so concurrent requests serialize.
+
+**Invitation tokens.** Tokens come from `secrets.token_urlsafe(32)` (43 characters), only the SHA-256 hash is stored, and `token_hash` is not selectable by `app_authenticated`. The token appears once, in the creation response, and never in later responses, logs, or audit metadata. Acceptance requires a confirmed email that matches the invited email (case-insensitive) and an inviter who still holds the granted permissions. Expired, revoked, used, wrong-account, and demoted-inviter cases all return the same 404 and consume nothing. Acceptance is single-use under a row lock. The frontend reads the token from the URL fragment and removes it from the address bar before the request.
+
+**Development simulation.** No email is sent. The invitation link is shown once to the inviter and is labelled "development simulation" wherever it appears. No email delivery integration is claimed.
+
+**Membership privacy.** Members without `members.view` see display names of active members only. Email addresses appear only for `members.view` holders.
+
 ## 4. Sensitive actions that must be audited
-Organization registration, approval, rejection, suspension. Membership approval and removal. Core-team invitation sent, accepted, revoked. Role create, update, delete, and assignment. Permission changes. Event publish, cancel. Payment proof submitted, verified, rejected. Check-in and check-in reversal. Income and expense creation, approval, rejection, adjustment. Document upload, access grant, deletion. Platform Administrator actions. Ownership transfer.
+Organization registration, approval, rejection, suspension. Membership requested, approved, rejected, suspended, reinstated, removed, left. Core-team invitation created, accepted, revoked. Role create, update, delete, and assignment. Permission changes. Rows are written in the same transaction as the change through `audit.append_internal`, with IDs, statuses, role IDs, and permission codes only, never an email, token, hash, or reason text. Event publish, cancel. Payment proof submitted, verified, rejected. Check-in and check-in reversal. Income and expense creation, approval, rejection, adjustment. Document upload, access grant, deletion. Platform Administrator actions. Ownership transfer.
 
 ## 5. Secrets and environment
 - Frontend env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL` only.

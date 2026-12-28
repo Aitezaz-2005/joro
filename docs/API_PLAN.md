@@ -1,6 +1,6 @@
 # API Plan
 
-Status: design, partly delivered. Section 2.9 lists the routes delivered by `04-organization-tenancy`. Terms follow `GLOSSARY.md` (paths use `memberships` and `registrations`, never "subscriptions").
+Status: design, partly delivered. Section 2.9 lists the routes delivered by `04-organization-tenancy`. Section 2.10 lists the routes delivered by `05-membership-rbac`. Terms follow `GLOSSARY.md` (paths use `memberships` and `registrations`, never "subscriptions").
 
 Related: `ARCHITECTURE.md`, `RBAC_MATRIX.md`, `DATABASE_SCHEMA.md`, `THREAT_MODEL.md`.
 
@@ -174,7 +174,7 @@ All routes sit under `/api/v1`. List routes return a JSON array. Access by statu
 | GET `/public/organizations?limit=&offset=` | `public` | none (D-2) | none | `PublicOrganization[]`, `limit` 1 to 50 |
 | GET `/public/organizations/{slug}` | `public` | none (D-2) | none | `PublicOrganization`, 404 unless approved |
 
-Not delivered here: `/organizations/{org}/memberships`, roles, invitations, and the platform category routes. The `PATCH /organizations/{org}` row in section 2.3 (permission `org.settings.manage`) is realized as the owner-only route above until roles exist.
+Not delivered here: `/organizations/{org}/memberships`, roles, invitations, and the platform category routes. Spec `05-membership-rbac` delivers the membership, role, and invitation routes (section 2.10). The platform category routes are still not delivered. The `PATCH /organizations/{org}` row in section 2.3 (permission `org.settings.manage`) stays the owner-only route above, because `org.settings.manage` is "not enforced yet".
 
 All bodies use `extra="forbid"`. A foreign or unknown organization ID, an invalid UUID, and a non-active membership all return the same 404 `not_found`.
 
@@ -192,6 +192,41 @@ New error codes:
 | 422 | `validation_error` | Invalid field, unknown field, or missing `reason` for `reject` or `suspend`. |
 
 An unknown or non-active transfer target returns 404 `not_found` (D-9).
+
+### 2.10 Delivered by `05-membership-rbac`
+
+All routes sit under `/api/v1`. Where a row here differs from section 2.3, this section is the delivered contract: applying uses `POST /membership-applications` with a slug (the public view hides organization IDs), role removal is `DELETE` (not archive), and the invitation and ownership rows follow the table below. Access kinds are those of the route table test. `permission` is the new kind: `rate_limit`, `authenticated`, `member`, `operational_member`, then `require_permission(code)`, which reads permissions from the database on every request. Only four codes are enforced now: `members.view`, `members.manage`, `team.invite`, `roles.manage`. The other 17 are stored and shown as "not enforced yet".
+
+Allowed organization status: "approved" means the route returns 403 `organization_not_operational` for a member of a `pending`, `rejected`, or `suspended` organization. A non-member or foreign organization returns 404 first. List routes of Page type return `{items, total, limit, offset}` with `limit` 1 to 50 (default 50) and `offset` 0 to 100000.
+
+| Method and path | Access kind | Permission | Org status allowed | Rate limit name | Body | Result |
+|---|---|---|---|---|---|---|
+| POST `/membership-applications` | `authenticated` | none | approved (target organization, by slug) | `orgs.apply` (write) | `ApplicationCreate` (`slug`) | 201 `ApplicationModel`. Audit `membership.requested`. Errors 404 unknown or unapproved slug, 409 `already_member`, `application_pending`, `membership_suspended`, `membership_removed` |
+| GET `/me/membership-applications` | `authenticated` | none | any | `orgs.applications` (read) | none | Caller's own `pending` and `rejected` applications |
+| GET `/permissions` | `authenticated` | none | not applicable | `orgs.permissions` (read) | none | The 21-code catalog with `area` and `is_enforced` |
+| GET `/organizations/{org}/me/permissions` | `member` | none | any (status readable) | `orgs.access` (read) | none | `AccessModel`: `membership_id`, `is_owner`, `permissions[]`. Used by the frontend for navigation gating only |
+| GET `/organizations/{org}/directory?limit=&offset=` | `operational_member` | none | approved | `orgs.directory` (read) | none | Page of `DirectoryEntry` (display name only, no email, ID, or status) |
+| GET `/organizations/{org}/memberships?status=&core_team=&limit=&offset=` | `permission` | `members.view` | approved | `orgs.members` (read) | none | Page of `MembershipModel` (includes email and role list) |
+| POST `/organizations/{org}/memberships/{membership_id}/decision` | `permission` | `members.manage` | approved | `orgs.decide_member` (write) | `MembershipDecision` (`decision`: approve, reject, suspend, reinstate, remove) | `MembershipModel`. Audit `membership.approved`, `.rejected`, `.suspended`, `.reinstated`, `.removed`. Errors 403 `self_change_not_allowed`, `escalation_not_allowed`, 404 foreign ID, 409 `owner_protected`, `invalid_transition` |
+| POST `/organizations/{org}/memberships/me/leave` | `operational_member` | none | approved | `orgs.leave` (write) | none | 200 `{membership_id, status: "left"}`. Audit `membership.left`. Roles are cleared. Error 409 `owner_protected` |
+| PUT `/organizations/{org}/memberships/{membership_id}/roles` | `permission` | `roles.manage` | approved | `orgs.member_roles` (write) | `MembershipRolesReplace` (`role_ids`) | `MembershipModel`. Audit `membership.role_assigned` and `membership.role_revoked`, one row per role added or removed. Errors 403 `self_change_not_allowed`, `escalation_not_allowed`, `role_locked`, 404 foreign member or role, 409 `owner_cannot_hold_roles`, `membership_not_active` |
+| GET `/organizations/{org}/roles` | `operational_member` | none | approved | `orgs.roles` (read) | none | `RoleModel[]` with permission codes and member counts |
+| POST `/organizations/{org}/roles` | `permission` | `roles.manage` | approved | `orgs.role_create` (write) | `RoleCreate` (`name`, `description?`, `permission_codes`) | 201 `RoleModel`. Audit `role.created`. Errors 403 `escalation_not_allowed`, 409 `role_name_taken`, `role_limit_reached`, 422 unknown code |
+| PATCH `/organizations/{org}/roles/{role_id}` | `permission` | `roles.manage` | approved | `orgs.role_update` (write) | `RoleUpdate` (`name?`, `description?`, `permission_codes?`) | `RoleModel`. Audit `role.updated`. Errors 403 `role_locked`, `escalation_not_allowed`, 404, 409 `role_name_taken` |
+| DELETE `/organizations/{org}/roles/{role_id}` | `permission` | `roles.manage` | approved | `orgs.role_delete` (write) | none | 204. Audit `role.deleted`. Errors 403 `role_locked`, 404, 409 `role_in_use` |
+| POST `/organizations/{org}/invitations` | `permission` | `team.invite` | approved | `orgs.invite_create` (write) | `InvitationCreate` (`email`, up to 5 `role_ids`) | 201 `InvitationCreatedModel` with the one-time `token`, `accept_path`, and `delivery: "development_simulation"`. No email is sent. Audit `invitation.created`. Errors 403 `escalation_not_allowed`, 409 `invitation_exists`, `invitation_limit_reached`, `already_member` |
+| GET `/organizations/{org}/invitations?status=&limit=&offset=` | `permission` | `team.invite` | approved | `orgs.invite_list` (read) | none | Page of `InvitationModel` (`status` pending, accepted, revoked, or expired). Never returns a token or hash |
+| POST `/organizations/{org}/invitations/{invitation_id}/revoke` | `permission` | `team.invite` | approved | `orgs.invite_revoke` (write) | none | `InvitationModel`. Audit `invitation.revoked`. Error 404, 409 `invalid_transition` |
+| POST `/invitations/accept` | `authenticated` | none | approved | `orgs.invite_accept` (write) | `InvitationAccept` (`token`, 43-character URL-safe) | 200 `{organization_id}`. Audit `invitation.accepted`. One 404 `not_found` body for an unknown, expired, revoked, used, wrong-account, or inviter-no-longer-allowed token. 403 `email_not_verified`. 409 `already_member`, `membership_suspended` |
+
+Notes:
+
+- Every body uses `extra="forbid"`. The organization ID comes from the path only. Role, permission, and status values are never read from the token.
+- A foreign or nonexistent membership, role, or invitation ID returns the same 404 `not_found` as an unknown organization.
+- Invitation tokens are opaque (`secrets.token_urlsafe(32)`), stored as SHA-256 hashes, shown once at creation, and never logged or audited. The link is labelled "development simulation".
+- Leave and role replacement are the only routes that change a membership's roles other than `decision` with `reject` or `remove`, which also clear roles.
+- `PATCH /organizations/{org}` stays owner-only.
+- New error codes in this section: `escalation_not_allowed`, `self_change_not_allowed`, `role_locked`, `owner_protected`, `role_in_use`, `role_name_taken`, `role_limit_reached`, `invitation_exists`, `invitation_limit_reached`, `already_member`, `application_pending`, `membership_suspended`, `membership_removed`, `membership_not_active`, `owner_cannot_hold_roles`, `email_not_verified`.
 
 ## 3. Cross-cutting API tests
 

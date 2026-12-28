@@ -22,6 +22,7 @@ Transitions: `approve` (`pending` to `approved`), `reject` (`pending` to `reject
 | `status_readable` | `GET /organizations/{organization_id}` | Active member or owner of any status. Shows the status and, for the owner, the reason. |
 | `active_only` | Future operational member routes | Active member, organization `approved`. |
 | `owner_active_only` | `PATCH /organizations/{organization_id}`, `POST .../ownership-transfer` | Active owner, organization `approved`. The Operational_Guard runs before the owner check (D-8). |
+| `permission` | Membership, role, and invitation routes (spec `05-membership-rbac`) | Everything `active_only` requires, plus one catalog permission code read from the database on every request. See section 6. |
 | `platform` | `/api/v1/platform/...` | `profiles.is_platform_admin` read from the database on every request. Independent of organization status. |
 | `public` | `/api/v1/public/...` | No caller. Approved organizations only. |
 
@@ -92,4 +93,21 @@ Role (D-10): public routes run `SET LOCAL ROLE app_authenticated` with empty cla
 
 - A suspended or rejected organization keeps all its rows. Reinstating restores operation with no data change.
 - Platform Administrators use `/platform` routes. They get 404 on organization-scoped routes unless they are members.
+- The `permission` kind adds no row to the status matrix. See section 6.
 - Status and reason changes happen only through the decision route. No other route writes `status`, `status_reason`, `slug`, or `is_platform_admin`.
+
+## 6. The `permission` route kind (spec `05-membership-rbac`)
+
+`require_permission(code)` in `backend/app/auth/tenancy.py` is a dependency that runs after `operational_member`. It marks its route with access kind `permission` and carries exactly one code from the fixed catalog (`PERMISSION_ATTR`). The status matrix in section 3 and `evaluate_access` in `backend/app/organizations/access.py` are unchanged, and the pin test still compares section 3 with that function.
+
+Order of checks for a `permission` route:
+
+1. Caller resolves as an active member or owner of the organization in the URL, otherwise the uniform 404. This is the same rule as `active_only`.
+2. Organization status is `approved`, otherwise 403 `organization_not_operational`. This is the same Operational_Guard result as `active_only`.
+3. The caller holds the route's permission code, otherwise 403 `forbidden`. The Organization Owner holds every code.
+
+Permissions are read from the database on every request and never cached or taken from the JWT. If the read fails, the route returns a service-unavailable error and never grants access. A role revocation or a member suspension therefore takes effect on the next request with the same token.
+
+For a non-approved organization, a `permission` route gives the same result as `active_only` (section 3.2). Pending members and non-members still get 404, and the Platform Administrator still gets 404 unless a member.
+
+Routes: `members.view` (membership list, including pending applications), `members.manage` (membership decisions), `team.invite` (create and revoke invitations), `roles.manage` (role create, update, delete, and membership role assignment). The permission list, role list, directory, and `me/permissions` routes need only an active member of an operational organization. `PATCH /organizations/{organization_id}` and ownership transfer stay `owner_active_only`.

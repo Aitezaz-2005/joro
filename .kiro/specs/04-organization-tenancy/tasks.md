@@ -17,13 +17,13 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - Create `public.public_organizations` view, enable and force RLS on all four tables, add policies, revoke from `anon`, `authenticated`, `PUBLIC`, and grant only the column-level privileges in the design
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 2.13, 5.2, 5.6, 8.2, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 11.4, 12.5, 13.1, 13.2, 13.4, 13.5_
 
-  - [ ]* 1.2 Write database tests for the migration, RLS, and triggers
+  - [x]* 1.2 Write database tests for the migration, RLS, and triggers
     - Cover all 16 status transition pairs, immutable columns, owner guard, deferred owner trigger, missing-organization membership insert, audit UPDATE/DELETE/TRUNCATE rejection as `app_authenticated` and as the migration owner
     - Cover the persona-by-operation table for each policy using the Isolation_Fixture, zero-row cross-organization SELECT/UPDATE/INSERT, non-admin status UPDATE and `approved` INSERT rejection
     - Catalog checks: RLS enabled and forced on every table with `organization_id`, privileges revoked for `anon`, `authenticated`, `PUBLIC`, indexes exist, ROLLBACK NOTE present, view returns rows under `app_authenticated` (D-11), reserved-slug SQL list parses equal to Python `RESERVED_SLUGS` once task 2.1 exists
     - _Requirements: 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 10.1, 10.9, 10.10, 10.12, 12.5, 13.3, 15.7, 15.8_
 
-  - [ ]* 1.3 Write property test for audit metadata free of secrets
+  - [x]* 1.3 Write property test for audit metadata free of secrets
     - **Property 11: Audit metadata is free of secrets and personal data**
     - Insert through `audit.append` and directly as the migration owner with generated keys (any case, any depth) and values
     - **Validates: Requirements 2.10, 12.2, 12.6**
@@ -42,16 +42,16 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - `Relation`, `Kind`, `AccessResult`, `evaluate_access` matching the design table
     - _Requirements: 6.5, 7.3, 9.1, 9.2, 9.3, 9.4, 9.7_
 
-  - [ ]* 2.4 Write property test for slug validation
+  - [x]* 2.4 Write property test for slug validation
     - **Property 1: Slug validation matches the reference rule**
     - Read the shared JSON fixture and generated strings against a reference predicate
     - **Validates: Requirements 1.4, 1.11, 14.1**
 
-  - [ ]* 2.5 Write property test for transition rules (pure)
+  - [x]* 2.5 Write property test for transition rules (pure)
     - **Property 4: Decisions follow the transition table** (pure `apply_decision` part, including repeat is rejected)
     - **Validates: Requirements 3.7, 3.9**
 
-  - [ ]* 2.6 Write property test for the access matrix (pure)
+  - [x]* 2.6 Write property test for the access matrix (pure)
     - **Property 5: Status access matrix** (pure `evaluate_access` over the full input product)
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.7, 6.5**
 
@@ -65,11 +65,11 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - Frozen dataclasses `OrganizationContext`, `OrganizationRow`, `OrganizationAdminRow`, `AuditEntry`
     - _Requirements: 1.2, 1.3, 1.4, 3.6, 7.4, 7.6, 7.8, 8.5, 11.7, 13.5_
 
-  - [ ]* 4.2 Write property test for field validation
+  - [x]* 4.2 Write property test for field validation
     - **Property 2: Application field validation**
     - **Validates: Requirements 1.3, 7.8, 14.1**
 
-  - [ ]* 4.3 Write property test for model exposure
+  - [x]* 4.3 Write property test for model exposure
     - **Property 15: Organization models expose fields by caller kind**
     - **Validates: Requirements 7.4**
 
@@ -127,74 +127,74 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - Include the three routers, add error code mapping for new codes, extend `PUBLIC_ROUTES` with the `/api/v1/public` prefix
     - _Requirements: 15.11, 16.1_
 
-  - [ ]* 7.5 Write route-table and source tests
+  - [x]* 7.5 Write route-table and source tests
     - Exactly one kind dependency per non-public route (D-7), public prefix listed, no route edits `slug` or `is_platform_admin`, every repository method takes `organization_id`, no `service_role` or `BYPASSRLS` use
     - _Requirements: 4.5, 6.6, 6.7, 10.11, 11.6, 15.11_
 
-  - [ ]* 7.6 Write property test for unknown body fields
+  - [x]* 7.6 Write property test for unknown body fields
     - **Property 3: Unknown and forbidden body fields are rejected**
     - **Validates: Requirements 1.2, 3.6, 6.9, 7.6, 8.5, 15.9**
 
-  - [ ]* 7.7 Write property test for the HTTP access matrix
+  - [x]* 7.7 Write property test for the HTTP access matrix
     - **Property 5: Status access matrix** (HTTP over status, relation, kind, extra token claims; docs table parses to the same function once task 11.1 exists)
     - **Validates: Requirements 6.5, 7.3, 7.7, 8.4, 9.1, 9.2, 9.3, 9.7, 9.8, 4.2**
 
-  - [ ]* 7.8 Write property test for uniform 404
+  - [x]* 7.8 Write property test for uniform 404
     - **Property 6: Missing and inaccessible resources look identical**
     - **Validates: Requirements 6.3, 6.4, 9.7, 11.3**
 
-  - [ ]* 7.9 Write property test for cross-organization isolation
+  - [x]* 7.9 Write property test for cross-organization isolation
     - **Property 7: Cross-organization isolation**
     - **Validates: Requirements 6.1, 6.8, 10.9, 10.10, 15.1**
 
-  - [ ]* 7.10 Write property test for the public view
+  - [x]* 7.10 Write property test for the public view
     - **Property 14: Public view exposes only approved Public_Fields**
     - **Validates: Requirements 9.4, 11.1, 11.2, 11.5, 11.7**
 
-  - [ ]* 7.11 Write property test for my organizations
+  - [x]* 7.11 Write property test for my organizations
     - **Property 16: My organizations returns the caller's active memberships**
     - **Validates: Requirements 7.1, 7.2**
 
-  - [ ]* 7.12 Write property test for the platform list
+  - [x]* 7.12 Write property test for the platform list
     - **Property 17: Platform list filters and orders**
     - **Validates: Requirements 3.1**
 
-  - [ ]* 7.13 Write property test for platform authorization
+  - [x]* 7.13 Write property test for platform authorization
     - **Property 18: Non-administrators cannot use platform routes**
     - **Validates: Requirements 4.2, 4.3, 4.4, 4.6**
 
-  - [ ]* 7.14 Write property test for settings update
+  - [x]* 7.14 Write property test for settings update
     - **Property 19: Settings update changes only name and description**
     - **Validates: Requirements 7.5**
 
-  - [ ]* 7.15 Write property test for log content
+  - [x]* 7.15 Write property test for log content
     - **Property 20: Logs exclude personal and secret data**
     - **Validates: Requirements 16.8**
 
-  - [ ]* 7.16 Write property test for decisions over HTTP
+  - [x]* 7.16 Write property test for decisions over HTTP
     - **Property 4: Decisions follow the transition table** (database-backed run through the decision route with generated decision lists, reason rules, unchanged columns on 409)
     - **Validates: Requirements 2.3, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9**
 
-  - [ ]* 7.17 Write example tests for status and authorization behavior
+  - [x]* 7.17 Write example tests for status and authorization behavior
     - Owner of `pending` and `suspended` organizations gets 403 `organization_not_operational` on settings update, transfer, and other Active_Only_Operations with no changed row; owner who is not a Platform_Administrator gets 403 on decisions; duplicate slug case variants; concurrent creation of one slug; concurrent conflicting decisions; concurrent transfers; rate-limit examples
     - _Requirements: 1.5, 1.8, 3.8, 8.6, 15.2, 15.3, 15.4, 15.5, 15.10_
 
-  - [ ]* 7.18 Write stateful property tests for owner and pending-cap invariants
+  - [x]* 7.18 Write stateful property tests for owner and pending-cap invariants
     - **Property 8: Exactly one active owner at every committed state**
     - **Property 9: Pending applications per creator never exceed three**
     - Hypothesis `RuleBasedStateMachine` against a real database (transfer targets inserted by fixture, OI-8)
     - **Validates: Requirements 1.7, 2.5, 2.6, 2.7, 5.4, 5.6, 8.1, 8.2, 8.3**
 
-  - [ ]* 7.19 Write stateful property test for audit counts
+  - [x]* 7.19 Write stateful property test for audit counts
     - **Property 10: Audit rows match committed changes**
     - **Validates: Requirements 3.9, 12.1, 12.2, 12.3, 12.7, 12.8**
 
-  - [ ]* 7.20 Write property test for atomic creation
+  - [x]* 7.20 Write property test for atomic creation
     - **Property 12: Creation is atomic**
     - Inject failure after each creation step using the service `fail_after` hook
     - **Validates: Requirements 5.1, 5.2, 12.4, 15.6**
 
-  - [ ]* 7.21 Write property test for suspend and reinstate
+  - [x]* 7.21 Write property test for suspend and reinstate
     - **Property 13: Suspend then reinstate preserves data**
     - **Validates: Requirements 9.5, 9.6**
 
@@ -218,19 +218,19 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - Use the installed `radix-ui` package, no new dependency
     - _Requirements: 14.1, 14.4, 16.3_
 
-  - [ ]* 9.5 Write property test for slug validation (Frontend)
+  - [x]* 9.5 Write property test for slug validation (Frontend)
     - **Property 1: Slug validation matches the reference rule** (fast-check plus the shared JSON fixture)
     - **Validates: Requirements 1.4, 1.11, 14.1**
 
-  - [ ]* 9.6 Write property test for field validation (Frontend)
+  - [x]* 9.6 Write property test for field validation (Frontend)
     - **Property 2: Application field validation**
     - **Validates: Requirements 1.3, 7.8, 14.1**
 
-  - [ ]* 9.7 Write property test for current organization resolution
+  - [x]* 9.7 Write property test for current organization resolution
     - **Property 21: Current organization resolution**
     - **Validates: Requirements 14.5**
 
-  - [ ]* 9.8 Write property test for path-only organization ID
+  - [x]* 9.8 Write property test for path-only organization ID
     - **Property 22: Organization ID appears only in the path**
     - **Validates: Requirements 14.16**
 
@@ -255,11 +255,11 @@ Working assumptions OI-1 to OI-10 and deviations D-1 to D-12 from the design app
     - Add `/organizations`, `/organizations/new`, `/organizations/:organizationId` with index child, and `/platform/organizations` under `RequireAuth`
     - _Requirements: 14.4, 14.6, 14.7, 14.11_
 
-  - [ ]* 10.6 Write component tests
+  - [x]* 10.6 Write component tests
     - Form validation and `slug_taken`, switcher selection and stored-ID fallback, cache invalidation, sign-out and user-change clearing, status screens per status, list and review states (loading, empty, error, permission-denied), reason required, plain-text rendering of markup, `vitest-axe` on form and review screen, terminology check for "society" and "club" in `frontend/src`
     - _Requirements: 14.1, 14.2, 14.5, 14.8, 14.9, 14.10, 14.11, 14.12, 14.13, 14.14, 14.15, 15.12_
 
-  - [ ]* 10.7 Write Playwright critical-flow test
+  - [x]* 10.7 Write Playwright critical-flow test
     - Submit an application, see pending review, approve as Platform_Administrator against a mocked API boundary, owner sees the workspace; 320 px check for no horizontal scroll
     - _Requirements: 14.3, 14.11, 14.15_
 

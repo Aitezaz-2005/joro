@@ -1,0 +1,626 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the feature branch and record the baseline": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435124422
+      },
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435188868
+      }
+    ],
+    "2.1 Write the migration part 1: tables, constraints, triggers, RLS, grants, seed": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435125267
+      }
+    ],
+    "2.2 Write the migration part 2: `app.*` SECURITY DEFINER functions": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435126967
+      }
+    ],
+    "2.3 Write migration apply and validation tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435127507
+      }
+    ],
+    "2.4 Write constraint and trigger tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435127921
+      }
+    ],
+    "2.5 Write FORCE RLS and grant tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435128648
+      }
+    ],
+    "3. Checkpoint - Migration quality gates": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435129045
+      }
+    ],
+    "4.1 Create the migration commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435129954
+      }
+    ],
+    "5.1 Implement `backend/app/events/states.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435130284
+      }
+    ],
+    "5.2 Implement `backend/app/events/tokens.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435130713
+      }
+    ],
+    "5.3 Implement `backend/app/events/cursor.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435131448
+      }
+    ],
+    "5.4 Implement `backend/app/events/rules.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435131814
+      }
+    ],
+    "5.5 Add error mapping, enforced codes, access dependencies, and the `scan` rate-limit class": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435132556
+      }
+    ],
+    "5.6 Write property test for derived states": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435132933
+      }
+    ],
+    "5.7 Write property test for determinism and monotonicity": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435133564
+      }
+    ],
+    "5.8 Write property test for token format": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435134039
+      }
+    ],
+    "5.9 Write property test for token hash round trip": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435134816
+      }
+    ],
+    "5.10 Write unit tests for cursor, oracles, and error mapping": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435135349
+      }
+    ],
+    "6.1 Implement `backend/app/events/schemas.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435135735
+      }
+    ],
+    "6.2 Implement `backend/app/events/repository.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435136207
+      }
+    ],
+    "6.3 Implement `EventService` in `backend/app/events/service.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435136945
+      }
+    ],
+    "6.4 Implement `RegistrationService` and `TicketService` in the same service module": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435137526
+      }
+    ],
+    "6.5 Implement `AttendanceService` and `PublicEventService` in the same service module": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435138134
+      }
+    ],
+    "7.1 Implement `backend/app/api/events.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435138504
+      }
+    ],
+    "7.2 Implement `backend/app/api/registrations.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435139318
+      }
+    ],
+    "7.3 Implement `backend/app/api/attendance.py`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435139980
+      }
+    ],
+    "7.4 Add public and `me` routes": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435140387
+      }
+    ],
+    "7.5 Wire routers and update the route-table test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435140847
+      }
+    ],
+    "7.6 Add shared test helpers": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435141655
+      }
+    ],
+    "8.1 Write the RBAC matrix test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435142082
+      }
+    ],
+    "8.2 Write the cross-organization test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435142747
+      }
+    ],
+    "8.3 Write event and ticket type API tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435143121
+      }
+    ],
+    "8.4 Write registration rule tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435143918
+      }
+    ],
+    "8.5 Write cancellation and my-registrations tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435144411
+      }
+    ],
+    "8.6 Write the paid-never-confirmed test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435144943
+      }
+    ],
+    "8.7 Write the exposure test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435145830
+      }
+    ],
+    "8.8 Write the QR token misuse test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435146175
+      }
+    ],
+    "8.9 Write check-in, manual entry, reversal, and rate-limit tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435146602
+      }
+    ],
+    "8.10 Write the concurrency test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435147063
+      }
+    ],
+    "8.11 Write the audit test": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435147557
+      }
+    ],
+    "8.12 Write property test for event round trip": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435148301
+      }
+    ],
+    "8.13 Write property test for invalid bodies": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435148805
+      }
+    ],
+    "8.14 Write property test for locked events": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435149317
+      }
+    ],
+    "8.15 Write property test for registration gating": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435149754
+      }
+    ],
+    "8.16 Write property test for no overselling": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435150326
+      }
+    ],
+    "8.17 Write property test for the capacity invariant": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435150761
+      }
+    ],
+    "8.18 Write property test for rotation and token secrecy": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435151909
+      }
+    ],
+    "8.19 Write property test for attendance counts": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435152275
+      }
+    ],
+    "8.20 Write property test for pagination": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435152988
+      }
+    ],
+    "8.21 Write property test for list secrecy": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435153396
+      }
+    ],
+    "9. Checkpoint - Backend quality gates": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435153931
+      }
+    ],
+    "10.1 Create the backend commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435154387
+      }
+    ],
+    "11.1 Install the QR packages (gated on decision U-1, option A assumed)": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435155318
+      }
+    ],
+    "11.2 Add the events API client": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435156117
+      }
+    ],
+    "11.3 Add the event helpers": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435156844
+      }
+    ],
+    "11.4 Add `QrTicket`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435157270
+      }
+    ],
+    "11.5 Add the scanner pieces": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435157643
+      }
+    ],
+    "12.1 Build the event list and detail screens": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435158060
+      }
+    ],
+    "12.2 Build the event form": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435158501
+      }
+    ],
+    "12.3 Build the participant list screen": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435159191
+      }
+    ],
+    "12.4 Build the attendance screen": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435159619
+      }
+    ],
+    "12.5 Build My tickets and the QR view": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435160096
+      }
+    ],
+    "12.6 Build the public event page": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435160549
+      }
+    ],
+    "12.7 Wire routes and navigation": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435160968
+      }
+    ],
+    "13.1 Write helper tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435161405
+      }
+    ],
+    "13.2 Write API client and error mapping tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435164549
+      }
+    ],
+    "13.3 Write event form component tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435165120
+      }
+    ],
+    "13.4 Write event list and detail state tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435165550
+      }
+    ],
+    "13.5 Write public event page state tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435166055
+      }
+    ],
+    "13.6 Write My tickets and QR view tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435166559
+      }
+    ],
+    "13.7 Write participant list tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435167050
+      }
+    ],
+    "13.8 Write attendance screen tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435167469
+      }
+    ],
+    "13.9 Write accessibility and layout tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435168078
+      }
+    ],
+    "13.10 Write scanner hook tests": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435168476
+      }
+    ],
+    "14. Checkpoint - Frontend quality gates": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435168882
+      }
+    ],
+    "15.1 Create the packages commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435169332
+      }
+    ],
+    "15.2 Create the frontend commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435170024
+      }
+    ],
+    "16.1 Write the Playwright flow": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435170518
+      }
+    ],
+    "17.1 Update `docs/DATABASE_SCHEMA.md`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435171186
+      }
+    ],
+    "17.2 Update `docs/API_PLAN.md`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435171917
+      }
+    ],
+    "17.3 Update `docs/RBAC_MATRIX.md`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435172712
+      }
+    ],
+    "17.4 Update `docs/TRACEABILITY.md` and `docs/TEST_DATABASE.md`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435173087
+      }
+    ],
+    "18. Final checkpoint - Full quality gates": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435173590
+      }
+    ],
+    "19.1 Create `docs/reviews/06-events-registration-attendance-REVIEW.md`": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435174512
+      }
+    ],
+    "20.1 Create the end-to-end commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435175065
+      }
+    ],
+    "20.2 Create the docs commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435175433
+      }
+    ],
+    "20.3 Create the review commit": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435176476
+      }
+    ],
+    "21.1 Push the branch and open the pull request": [
+      {
+        "executionId": "c0e0ab0e-b1fd-4d92-b891-23c62c30fbab",
+        "chatSessionId": "sess_18f5c5fc-ff82-4afc-b80d-ac53fb25e6a9",
+        "timestamp": 1798435177264
+      }
+    ]
+  }
+}
