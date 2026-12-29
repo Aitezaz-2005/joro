@@ -12,13 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api/errors";
 import { useMembers, useReplaceMembershipRoles, type Membership } from "@/lib/api/members";
 import { useMyAccess, usePermissionCatalog, type Permission } from "@/lib/api/permissions";
-import {
-  useCreateRole,
-  useDeleteRole,
-  useRoles,
-  useUpdateRole,
-  type Role,
-} from "@/lib/api/roles";
+import { useCreateRole, useDeleteRole, useRoles, useUpdateRole, type Role } from "@/lib/api/roles";
 import {
   ROLE_DESCRIPTION_MAX,
   ROLE_NAME_MAX,
@@ -262,9 +256,7 @@ function MemberRoleAssignment({
             <div className="min-w-0">
               <p className="text-title-md break-words text-on-surface">{member.display_name}</p>
               <p className="text-body-md break-words text-on-surface-variant">
-                {member.roles.length > 0
-                  ? member.roles.map((r) => r.name).join(", ")
-                  : "No roles"}
+                {member.roles.length > 0 ? member.roles.map((r) => r.name).join(", ") : "No roles"}
               </p>
             </div>
             {editingId === member.id ? null : (

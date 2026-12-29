@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { ManualCodeForm } from "@/components/manual-code-form";
 import { PageHeader } from "@/components/page-header";
-import { QrScanner } from "@/components/qr-scanner";
 import { EmptyState, ErrorState, LoadingState, PermissionDeniedState } from "@/components/states";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -31,6 +30,11 @@ import { useMyAccess } from "@/lib/api/permissions";
 import { REGISTRATION_STATUS_LABELS } from "@/lib/events/state-labels";
 import { formatDateTime } from "@/lib/events/time";
 import { orgPath } from "@/lib/org/paths";
+
+// The scanner and its QR decoder load only when the check-in screen opens.
+const QrScanner = lazy(async () => ({
+  default: (await import("@/components/qr-scanner")).QrScanner,
+}));
 
 const PAGE_SIZE = 20;
 const REASON_MIN = 3;
@@ -441,11 +445,13 @@ function ScanPanel({
       {/* The result sits above the camera so it stays visible on a 320 px screen. */}
       {outcome ? <ScanResult outcome={outcome} /> : null}
       <div className="mx-auto w-full max-w-sm">
-        <QrScanner
-          onScan={submit}
-          enabled={!scan.isPending}
-          onFallback={() => setCameraFallback(true)}
-        />
+        <Suspense fallback={<LoadingState label="Starting the camera..." />}>
+          <QrScanner
+            onScan={submit}
+            enabled={!scan.isPending}
+            onFallback={() => setCameraFallback(true)}
+          />
+        </Suspense>
       </div>
       {cameraFallback ? (
         <p className="text-body-md text-on-surface-variant">

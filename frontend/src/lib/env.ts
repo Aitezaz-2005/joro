@@ -1,13 +1,19 @@
 /// <reference types="vite/client" />
 import { z } from "zod";
 
-const ENV_KEYS = ["VITE_API_BASE_URL", "VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"] as const;
+const ENV_KEYS = [
+  "VITE_API_BASE_URL",
+  "VITE_SUPABASE_URL",
+  "VITE_SUPABASE_ANON_KEY",
+  "VITE_USE_DEMO_DATA",
+] as const;
 
 const schema = z
   .object({
     VITE_API_BASE_URL: z.string().url(),
     VITE_SUPABASE_URL: z.string().url(),
     VITE_SUPABASE_ANON_KEY: z.string().min(1),
+    VITE_USE_DEMO_DATA: z.enum(["true", "false"]).optional(),
   })
   .strict();
 

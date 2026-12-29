@@ -196,7 +196,7 @@ function EventFormBody({
         return;
       }
       if (values.ticket_types.length === 0) {
-        void navigate(`${eventsListPath(organizationId)}/${encodeURIComponent(created.id)}`);
+        void navigate(eventsListPath(organizationId));
       } else {
         // Remount with the saved event so the ticket type hooks use its ID.
         onCreated(created, values);
@@ -216,7 +216,7 @@ function EventFormBody({
       }
     }
     if (await saveTickets(values)) {
-      void navigate(`${eventsListPath(organizationId)}/${encodeURIComponent(latest.id)}`);
+      void navigate(eventsListPath(organizationId));
     }
   }
 

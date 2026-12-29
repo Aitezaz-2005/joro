@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { axe } from "vitest-axe";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -72,6 +73,18 @@ vi.mock("@/lib/api/permissions", async (importOriginal) => {
   };
 });
 
+// Public and attendee screens read the demo layer in this suite; the real API answers 404.
+vi.stubEnv("VITE_USE_DEMO_DATA", "true");
+vi.mock("@/lib/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+  const { ApiError } = await import("@/lib/api/errors");
+  return {
+    ...actual,
+    apiFetch: () =>
+      Promise.reject(new ApiError({ status: 404, code: "not_found", message: "Not found." })),
+  };
+});
+
 vi.mock("@/lib/events/use-qr-scanner", () => ({
   useQrScanner: () => ({ videoRef: { current: null }, status: "scanning" }),
 }));
@@ -130,8 +143,16 @@ import { EventDetailRoute } from "./event-detail";
 import { EventFormRoute } from "./event-form";
 import { EventRegistrationsRoute } from "./event-registrations";
 import { EventsRoute } from "./events";
+import { saveTicket } from "@/lib/tickets/device-tickets";
+import { EventRegisterRoute } from "./event-register";
+import { ExploreRoute } from "./explore";
 import { MyTicketsRoute } from "./my-tickets";
+import { OrganizationPageRoute } from "./organization-page";
 import { PublicEventRoute } from "./public-event";
+import { TeamRoute } from "./team";
+import { TicketPageRoute } from "./ticket-page";
+
+const TICKET_TOKEN = "T".repeat(43);
 
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const HOUR = 3_600_000;
@@ -233,23 +254,68 @@ const SCREENS: Screen[] = [
   },
   {
     name: "public event",
-    path: "/o/:slug/events/:eventId",
-    route: "/o/chess/events/e1",
+    path: "/s/:slug/events/:eventId",
+    route: "/s/demo-robotics-society/events/demo-event-1",
     element: <PublicEventRoute />,
     permissions: [],
-    marker: /Spring Meetup/,
+    marker: /Robot Build Night/,
+  },
+  {
+    name: "explore events",
+    path: "/explore",
+    route: "/explore",
+    element: <ExploreRoute />,
+    permissions: [],
+    marker: /Tree Planting Drive/,
+  },
+  {
+    name: "organization public page",
+    path: "/s/:slug",
+    route: "/s/demo-robotics-society",
+    element: <OrganizationPageRoute />,
+    permissions: [],
+    marker: /Intro to Microcontrollers/,
+  },
+  {
+    name: "event registration",
+    path: "/s/:slug/events/:eventId/register",
+    route: "/s/demo-robotics-society/events/demo-event-1/register",
+    element: <EventRegisterRoute />,
+    permissions: [],
+    marker: /Get my ticket/,
+  },
+  {
+    name: "ticket page",
+    path: "/tickets/:token",
+    route: `/tickets/${TICKET_TOKEN}`,
+    element: <TicketPageRoute />,
+    permissions: [],
+    marker: /Show this code at the entrance/,
+  },
+  {
+    name: "team",
+    path: "/organizations/:organizationId/members",
+    route: `/organizations/${ORG}/members`,
+    element: <TeamRoute />,
+    permissions: ["members.view", "team.invite"],
+    marker: /Amina Khan/,
   },
 ];
 
-function renderScreen(s: Screen) {
+async function renderScreen(s: Screen) {
   mocks.access.permissions = s.permissions;
-  return render(
-    <MemoryRouter initialEntries={[s.route]}>
-      <Routes>
-        <Route path={s.path} element={s.element} />
-      </Routes>
-    </MemoryRouter>,
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const result = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[s.route]}>
+        <Routes>
+          <Route path={s.path} element={s.element} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+  await waitFor(() => expect(result.container.textContent).toMatch(s.marker));
+  return result;
 }
 
 beforeAll(() => {
@@ -262,6 +328,15 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  window.localStorage.clear();
+  saveTicket({
+    token: TICKET_TOKEN,
+    eventId: "e1",
+    eventTitle: "Spring Meetup",
+    startsAt: "2030-05-01T10:00:00Z",
+    holderName: "Amna Khan",
+    savedAt: "2030-04-01T00:00:00Z",
+  });
   mocks.session = { status: "authenticated" };
   mocks.event = makeEvent();
   mocks.events = [makeEvent()];
@@ -377,13 +452,12 @@ function fixedWidthOffenders(root: Element): string[] {
 
 describe.each(SCREENS)("$name", (s) => {
   it("has no axe violations", async () => {
-    const { container } = renderScreen(s);
-    expect(container.textContent).toMatch(s.marker);
+    const { container } = await renderScreen(s);
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it("exposes labelled, keyboard-operable controls", () => {
-    const { container } = renderScreen(s);
+  it("exposes labelled, keyboard-operable controls", async () => {
+    const { container } = await renderScreen(s);
     const controls = Array.from(container.querySelectorAll(CONTROLS));
     expect(controls.length).toBeGreaterThan(0);
     for (const el of controls) {
@@ -400,11 +474,11 @@ describe.each(SCREENS)("$name", (s) => {
     expect(document.activeElement).toBe(first);
   });
 
-  it("fits a 320 px viewport with no horizontal overflow or fixed wide widths", () => {
+  it("fits a 320 px viewport with no horizontal overflow or fixed wide widths", async () => {
     const original = window.innerWidth;
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
     try {
-      const { container } = renderScreen(s);
+      const { container } = await renderScreen(s);
       expect(fixedWidthOffenders(container)).toEqual([]);
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: original });
@@ -413,8 +487,8 @@ describe.each(SCREENS)("$name", (s) => {
 });
 
 describe("events a11y specifics", () => {
-  it("manual ticket-code field on attendance is labelled and submit is a button", () => {
-    renderScreen(SCREENS.find((x) => x.name === "attendance")!);
+  it("manual ticket-code field on attendance is labelled and submit is a button", async () => {
+    await renderScreen(SCREENS.find((x) => x.name === "attendance")!);
     const input = screen.getByLabelText("Ticket code") as HTMLInputElement;
     expect(input.tagName).toBe("INPUT");
     fireEvent.change(input, { target: { value: "abc" } });
@@ -422,9 +496,9 @@ describe("events a11y specifics", () => {
     expect(submit.tagName).toBe("BUTTON");
   });
 
-  it("list pagination is a labelled navigation of real buttons", () => {
+  it("list pagination is a labelled navigation of real buttons", async () => {
     mocks.participants = [...(mocks.participants as Participant[])];
-    renderScreen(SCREENS.find((x) => x.name === "events list")!);
+    await renderScreen(SCREENS.find((x) => x.name === "events list")!);
     for (const b of Array.from(document.querySelectorAll("button"))) {
       expect(b.getAttribute("type")).not.toBeNull();
     }

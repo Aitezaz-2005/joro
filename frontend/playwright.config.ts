@@ -8,6 +8,8 @@ const isCI = Boolean(process.env.CI);
 // It runs only in CI and in a user-run `npm run test:e2e`.
 export default defineConfig({
   testDir: "./e2e",
+  // Demo-mode specs need a demo build: see playwright.demo.config.ts.
+  testIgnore: ["demo-walk.spec.ts", "design-check.spec.ts"],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,

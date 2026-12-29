@@ -308,7 +308,7 @@ async function signOut(page: Page) {
   // Below 768 px the navigation and "Sign out" sit behind the "Menu" button (spec 05b, Requirement 4.4).
   const menu = page.getByRole("button", { name: "Menu" });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   // An explicit sign-out lands on a clean sign-in page, without a `next` path (spec 05b, Requirement 7).
   await expect(page).toHaveURL(/\/sign-in$/);
 }
@@ -371,11 +371,13 @@ test.describe(
       await page.getByRole("link", { name: "My organizations" }).click();
       await expect(page.getByTestId("organizations-empty")).toBeVisible();
       await page.getByRole("link", { name: "Apply for an organization" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByLabel("Name").fill(orgName);
       await page.getByLabel("Slug").fill(slug);
       await page.getByRole("combobox", { name: "Category" }).click();
       await page.getByRole("option", { name: "Community" }).click();
       await page.getByLabel("Description").fill("We play chess every week.");
+      await page.getByRole("button", { name: "Review application" }).click();
       await page.getByRole("button", { name: "Submit application" }).click();
 
       const confirmation = page.getByTestId("application-submitted");
@@ -396,12 +398,13 @@ test.describe(
       await signIn(page, admin);
       await page.getByRole("link", { name: "Review organizations" }).click();
       await expect(
-        page.getByRole("heading", { level: 1, name: "Organization review" }),
+        page.getByRole("heading", { level: 1, name: "Organizations waiting for approval" }),
       ).toBeVisible();
       const row = page.getByRole("row", { name: new RegExp(orgName) });
       await expect(row).toContainText("Pending");
       await page.getByRole("button", { name: `Approve ${orgName}` }).click();
-      await expect(row).toContainText("Approved");
+      // The queue lists pending organizations only, so the approved one leaves it.
+      await expect(row).toHaveCount(0);
       await signOut(page);
 
       // 4. The owner now has the workspace.
@@ -502,6 +505,7 @@ test.describe("320 px viewport", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Apply for an organization" }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByLabel("Name")).toBeVisible();
     size = await overflow();
     expect(size.scrollWidth).toBeLessThanOrEqual(size.clientWidth);
@@ -510,7 +514,7 @@ test.describe("320 px viewport", () => {
     await signIn(page, admin);
     await page.goto("/platform/organizations");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Organization review" }),
+      page.getByRole("heading", { level: 1, name: "Organizations waiting for approval" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Approve Second Organization/ })).toBeVisible();
     size = await overflow();

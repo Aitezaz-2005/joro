@@ -10,9 +10,11 @@ export default tseslint.config(
     ignores: [
       "dist",
       "dist-e2e",
+      "dist-demo",
       "coverage",
       "playwright-report",
       "playwright-report-integration",
+      "playwright-report-demo",
       "test-results",
     ],
   },

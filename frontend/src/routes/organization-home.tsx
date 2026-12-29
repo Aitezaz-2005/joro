@@ -1,10 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
+import { CalendarDays, Plus, Ticket, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { Link, useParams } from "react-router";
 
 import { PageHeader } from "@/components/page-header";
-import { LoadingState, ErrorState } from "@/components/states";
+import { DemoBadge } from "@/components/demo-badge";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { OrganizationStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,10 +22,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RateLimitedError } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { useMembers } from "@/lib/api/members";
 import { useOrganization, useUpdateOrganization } from "@/lib/api/organizations";
-import { useMyAccess } from "@/lib/api/permissions";
-import { orgPath } from "@/lib/org/paths";
+import { useDashboardNumbers, isDemoUnavailable } from "@/lib/data/demo-source";
+import { eventNewPath } from "@/lib/org/paths";
 import { DESCRIPTION_MAX, NAME_MAX, settingsSchema, type SettingsInput } from "@/lib/org/schemas";
 
 type SettingsValues = { name: string; description: string };
@@ -119,32 +120,80 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function PendingApplicationsCard({ organizationId }: { organizationId: string }) {
-  const pending = useMembers(organizationId, { status: "pending", limit: 1 });
+const NUMBER_ICONS: Record<string, LucideIcon> = {
+  events: CalendarDays,
+  registrations: Ticket,
+  checkedIn: UserCheck,
+  team: Users,
+};
+
+function NumberIcon({ name }: { name: string }) {
+  const Icon = NUMBER_ICONS[name] ?? CalendarDays;
   return (
-    <Card data-testid="pending-applications-card">
-      <CardHeader>
-        <CardTitle id="pending-applications-heading">Pending applications</CardTitle>
-        <CardDescription>Needs review</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3">
-        {pending.isSuccess ? (
-          <p className="text-title-md text-on-surface">{pending.data.total}</p>
-        ) : null}
-        <Button asChild variant="outline" className="w-full sm:w-auto">
-          <Link to={orgPath(organizationId, "members/applications")}>Review applications</Link>
-        </Button>
-      </CardContent>
-    </Card>
+    <span
+      aria-hidden="true"
+      className="hidden size-10 shrink-0 items-center justify-center rounded-md bg-primary-container text-on-primary-container min-[400px]:inline-flex"
+    >
+      <Icon className="size-5" />
+    </span>
   );
 }
 
+/** At most four numbers. No finance or announcement tiles. */
+function OverviewNumbers() {
+  const numbers = useDashboardNumbers();
+  let body;
+  if (numbers.isPending) {
+    body = <LoadingState label="Loading numbers..." />;
+  } else if (numbers.isError && isDemoUnavailable(numbers.error)) {
+    body = (
+      <EmptyState
+        testId="overview-unavailable"
+        title="Numbers are not available yet"
+        description="Event numbers appear here in a later update."
+      />
+    );
+  } else if (numbers.isError) {
+    body = (
+      <ErrorState
+        testId="overview-error"
+        title="Could not load the numbers"
+        onRetry={() => void numbers.refetch()}
+      />
+    );
+  } else {
+    body = (
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="overview-numbers">
+        {numbers.data.slice(0, 4).map((item) => (
+          <li
+            key={item.key}
+            className="flex min-w-0 items-start gap-3 rounded-lg border border-outline-variant bg-surface p-4 shadow-card sm:p-5"
+          >
+            <NumberIcon name={item.key} />
+            <div className="grid min-w-0 gap-1">
+              <p className="text-label-md break-words text-on-surface-variant">{item.label}</p>
+              <p className="font-display text-headline-lg text-on-surface">{item.value}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <section aria-labelledby="overview-heading" className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="overview-heading" className="text-title-lg text-on-surface">
+          Overview
+        </h2>
+        {numbers.isSuccess ? <DemoBadge /> : null}
+      </div>
+      {body}
+    </section>
+  );
+}
 export function OrganizationHomeRoute() {
   const { organizationId } = useParams<{ organizationId: string }>();
   const query = useOrganization(organizationId);
-  const access = useMyAccess(organizationId);
-  const canViewMembers =
-    access.data?.is_owner === true || access.data?.permissions.includes("members.view") === true;
 
   if (query.isPending) {
     return <LoadingState label="Loading..." />;
@@ -165,6 +214,14 @@ export function OrganizationHomeRoute() {
       <PageHeader
         titleId="org-heading"
         title={organization.name}
+        actions={
+          <Button asChild className="min-h-10 w-full sm:w-auto">
+            <Link to={eventNewPath(organization.id)}>
+              <Plus aria-hidden="true" />
+              Create event
+            </Link>
+          </Button>
+        }
         eyebrow={
           <>
             <OrganizationStatusBadge status={organization.status} />
@@ -180,6 +237,7 @@ export function OrganizationHomeRoute() {
         }
       />
 
+      <OverviewNumbers />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <CardHeader>
@@ -217,7 +275,6 @@ export function OrganizationHomeRoute() {
           </Card>
         ) : null}
       </div>
-      {canViewMembers ? <PendingApplicationsCard organizationId={organization.id} /> : null}
     </div>
   );
 }

@@ -117,7 +117,7 @@ describe("EventAttendanceRoute", () => {
     mocks.scannerStatus.current = "denied";
     access(["attendance.scan"]);
     renderRoute();
-    expect(screen.getByText(/Camera access was denied/)).toBeTruthy();
+    expect(await screen.findByText(/Camera access was denied/)).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/camera is not available/i)).toBeTruthy());
     expect(screen.getByLabelText("Ticket code")).toBeTruthy();
   });

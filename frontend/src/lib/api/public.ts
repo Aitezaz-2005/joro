@@ -26,6 +26,19 @@ function queryString(params: PublicOrganizationsParams): string {
   return text ? `?${text}` : "";
 }
 
+/** One public organization by slug. A missing or hidden organization answers 404. */
+export function usePublicOrganization(slug: string | undefined) {
+  return useQuery({
+    queryKey: ["public", "organization", slug ?? ""] as const,
+    queryFn: ({ signal }) =>
+      apiFetch<PublicOrganization>(`/public/organizations/${encodeURIComponent(slug as string)}`, {
+        signal,
+      }),
+    enabled: Boolean(slug),
+    retry: false,
+  });
+}
+
 /** Open organizations for the join screen. Returns a plain JSON array. */
 export function usePublicOrganizations(params: PublicOrganizationsParams = {}) {
   return useQuery({

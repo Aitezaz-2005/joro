@@ -107,6 +107,7 @@ function renderCreate() {
     <MemoryRouter initialEntries={[`/organizations/${ORG}/events/new`]}>
       <Routes>
         <Route path="/organizations/:organizationId/events/new" element={<EventFormRoute />} />
+        <Route path="/organizations/:organizationId/events" element={<p>events list</p>} />
         <Route path="*" element={<p>elsewhere</p>} />
       </Routes>
     </MemoryRouter>,
@@ -121,6 +122,7 @@ function renderEdit() {
           path="/organizations/:organizationId/events/:eventId/edit"
           element={<EventFormRoute />}
         />
+        <Route path="/organizations/:organizationId/events" element={<p>events list</p>} />
         <Route path="*" element={<p>elsewhere</p>} />
       </Routes>
     </MemoryRouter>,
@@ -206,6 +208,8 @@ describe("EventFormRoute", () => {
       location: "Library",
     });
     for (const field of FORBIDDEN_FIELDS) expect(body).not.toHaveProperty(field);
+    // Saving returns to the events list.
+    expect(await screen.findByText("events list")).toBeTruthy();
   });
 
   it("converts PKR to minor units when saving an edited ticket price", async () => {

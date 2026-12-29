@@ -257,7 +257,17 @@ describe("application form (/organizations/new)", () => {
     when("GET", "/organization-categories", () => json(categories));
     renderApp("/organizations/new");
     await screen.findByRole("heading", { name: "Apply for an organization" });
+    await openDetails();
+  }
+
+  async function openDetails() {
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     await screen.findByLabelText("Name");
+  }
+
+  async function submitForm() {
+    fireEvent.click(screen.getByRole("button", { name: "Review application" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submit application" }));
   }
 
   async function fillValid(slug = "chess-circle") {
@@ -268,10 +278,16 @@ describe("application form (/organizations/new)", () => {
   }
 
   it("shows loading, then the form with PKR as the default currency", async () => {
-    when("GET", "/organization-categories", () => json(categories));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    when("GET", "/organization-categories", async () => {
+      await gate;
+      return json(categories);
+    });
     renderApp("/organizations/new");
     expect(await screen.findByText("Loading...")).toBeTruthy();
-    await screen.findByLabelText("Name");
+    release();
+    await openDetails();
     expect((screen.getByLabelText("Currency") as HTMLInputElement).value).toBe("PKR");
   });
 
@@ -280,7 +296,7 @@ describe("application form (/organizations/new)", () => {
     typeInto("Name", "ab");
     typeInto("Slug", "admin");
     typeInto("Currency", "pk");
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review application" }));
     expect(await screen.findByText("Use 3 to 100 characters.")).toBeTruthy();
     expect(screen.getByText("This slug is reserved. Choose another.")).toBeTruthy();
     expect(screen.getByText("Choose a category.")).toBeTruthy();
@@ -294,7 +310,7 @@ describe("application form (/organizations/new)", () => {
     await renderForm();
     for (const slug of ["ab cd", "caf\u00e9", "\u212aite", "-abc", "ab_c"]) {
       typeInto("Slug", slug);
-      fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+      fireEvent.click(screen.getByRole("button", { name: "Review application" }));
       await screen.findByText(/Use 3 to 49 lowercase letters/);
       expect(calls.some((c) => c.method === "POST")).toBe(false);
     }
@@ -306,7 +322,7 @@ describe("application form (/organizations/new)", () => {
       json(org({ id: ORG_B, slug: "chess-circle", name: "Chess Circle", status: "pending" }), 201),
     );
     await fillValid("Chess-Circle");
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    await submitForm();
 
     const confirmation = await screen.findByTestId("application-submitted");
     expect(within(confirmation).getByText("Application pending review")).toBeTruthy();
@@ -330,7 +346,7 @@ describe("application form (/organizations/new)", () => {
       envelope("slug_taken", "That slug is already in use.", 409),
     );
     await fillValid();
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    await submitForm();
     expect(await screen.findByText("That slug is already in use.")).toBeTruthy();
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Chess Circle");
     expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe(
@@ -353,7 +369,7 @@ describe("application form (/organizations/new)", () => {
       ),
     );
     await fillValid();
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    await submitForm();
     const alert = await screen.findByTestId("pending-limit-alert");
     expect(alert.textContent).toContain("Too many pending applications");
   });
@@ -366,7 +382,7 @@ describe("application form (/organizations/new)", () => {
       ]),
     );
     await fillValid();
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    await submitForm();
     expect(await screen.findByText("Server says no.")).toBeTruthy();
   });
 
@@ -375,7 +391,7 @@ describe("application form (/organizations/new)", () => {
     let finish: (r: Response) => void = () => undefined;
     when("POST", "/organizations", () => new Promise<Response>((resolve) => (finish = resolve)));
     await fillValid();
-    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+    await submitForm();
     const pending = await screen.findByRole("button", { name: "Submitting..." });
     expect((pending as HTMLButtonElement).disabled).toBe(true);
     finish(json(org({ id: ORG_B, status: "pending" }), 201));
@@ -391,7 +407,7 @@ describe("application form (/organizations/new)", () => {
     expect(await screen.findByTestId("application-error")).toBeTruthy();
     failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await screen.findByLabelText("Name");
+    await openDetails();
   });
 
   it("shows the permission-denied state on 403", async () => {
@@ -669,6 +685,10 @@ describe("platform review screen (/platform/organizations)", () => {
     renderApp("/platform/organizations");
     expect(await screen.findByText("Loading organizations...")).toBeTruthy();
     await screen.findByRole("button", { name: "Approve Pending Org" });
+    // The queue opens on pending organizations.
+    expect(screen.queryByRole("button", { name: "Suspend Approved Org" })).toBeNull();
+    await choose("Status", "All statuses");
+    await screen.findByRole("button", { name: "Suspend Approved Org" });
     expect(screen.getByRole("button", { name: "Reject Pending Org" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Suspend Pending Org" })).toBeNull();
     expect(screen.getByRole("button", { name: "Suspend Approved Org" })).toBeTruthy();
@@ -681,7 +701,7 @@ describe("platform review screen (/platform/organizations)", () => {
     list([]);
     renderApp("/platform/organizations");
     const empty = await screen.findByTestId("empty-state");
-    expect(empty.textContent).toBe("No organizations have applied yet.");
+    expect(empty.textContent).toBe("No pending organizations.");
   });
 
   it("shows an error state and retries", async () => {
@@ -718,16 +738,20 @@ describe("platform review screen (/platform/organizations)", () => {
     ).toBe(true);
   });
 
-  it("approves without a reason, then refreshes the list", async () => {
+  it("approves without a reason, then removes it from the waiting list", async () => {
     let items = [platformOrg({ id: ORG_A, name: "Pending Org" })];
-    when("GET", "/platform/organizations", () => json(items));
+    when("GET", "/platform/organizations", (req) => {
+      const status = new URLSearchParams(req.search).get("status");
+      return json(status ? items.filter((i) => i.status === status) : items);
+    });
     when("POST", `/platform/organizations/${ORG_A}/decision`, () => {
       items = [platformOrg({ id: ORG_A, name: "Pending Org", status: "approved" })];
       return json(items[0]);
     });
     renderApp("/platform/organizations");
     fireEvent.click(await screen.findByRole("button", { name: "Approve Pending Org" }));
-    await screen.findByRole("button", { name: "Suspend Pending Org" });
+    await screen.findByTestId("empty-state");
+    expect(screen.queryByText("Pending Org")).toBeNull();
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ decision: "approve" });
   });
 
@@ -761,6 +785,7 @@ describe("platform review screen (/platform/organizations)", () => {
   it("cancels the reason dialog without sending anything", async () => {
     list([platformOrg({ id: ORG_B, name: "Approved Org", status: "approved" })]);
     renderApp("/platform/organizations");
+    await choose("Status", "Approved");
     fireEvent.click(await screen.findByRole("button", { name: "Suspend Approved Org" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -812,7 +837,9 @@ describe("platform review screen (/platform/organizations)", () => {
     expect(message.textContent).toContain(
       "Pending Org is no longer in a state that allows this decision",
     );
-    await screen.findByRole("button", { name: "Suspend Pending Org" });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Approve Pending Org" })).toBeNull(),
+    );
   });
 
   it("shows a permission message when a decision returns 403", async () => {
@@ -833,6 +860,7 @@ describe("platform review screen (/platform/organizations)", () => {
       platformOrg({ name: hostile, status: "suspended", status_reason: "<script>x</script>" }),
     ]);
     const { container } = renderApp("/platform/organizations");
+    await choose("Status", "All statuses");
     await screen.findByText(hostile);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("script")).toBeNull();
@@ -997,11 +1025,14 @@ describe("unauthenticated access", () => {
 });
 
 describe("terminology", () => {
-  const sources = import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"], {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }) as Record<string, string>;
+  const sources = import.meta.glob(
+    ["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/demo/**"],
+    {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    },
+  ) as Record<string, string>;
 
   it("never says society or club in the application source (organizations only)", () => {
     const files = Object.entries(sources);

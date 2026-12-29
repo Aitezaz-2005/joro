@@ -12,5 +12,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     passWithNoTests: true,
+    // Routes load lazily; the first visit to a route in a busy run waits for its module.
+    testTimeout: 20_000,
   },
 });

@@ -15,9 +15,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
     "test:e2e:integration": "playwright test -c playwright.integration.config.ts",
     "build": "tsc -b && vite build",
-    "check": "npm run lint && npm run typecheck && npm run format:check && npm test && npm run build"
+    "check:no-demo": "node scripts/check-no-demo.mjs",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm test && npm run build && npm run check:no-demo"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "^6.0.0",

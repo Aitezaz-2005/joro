@@ -175,7 +175,7 @@ describe("App_Shell navigation", () => {
     writeStored(USER_ID, ORG_A);
     renderAt("/profile");
     await ready();
-    const members = await screen.findByRole("link", { name: "Members" });
+    const members = await screen.findByRole("link", { name: "Team" });
     expect(members.getAttribute("href")).toBe(`/organizations/${ORG_A}/members`);
   });
 
@@ -184,7 +184,7 @@ describe("App_Shell navigation", () => {
     renderAt("/profile");
     await ready();
     await screen.findByRole("link", { name: "Overview" });
-    expect(screen.queryByRole("link", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Team" })).toBeNull();
   });
 
   it("adds the review link for a Platform Administrator", async () => {
@@ -278,9 +278,12 @@ describe("sign-out destination (Requirement 7)", () => {
     await screen.findByRole("heading", { name: "Sign in to Joro" });
     expect(router.state.location.search).toBe("");
     act(() => void router.navigate(`/organizations/${ORG_A}`));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));
-    expect(router.state.location.search).toBe(
-      `?next=${encodeURIComponent(`/organizations/${ORG_A}`)}`,
+    // The route modules load lazily, so wait for the redirect itself.
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        `?next=${encodeURIComponent(`/organizations/${ORG_A}`)}`,
+      ),
     );
+    expect(router.state.location.pathname).toBe("/sign-in");
   });
 });

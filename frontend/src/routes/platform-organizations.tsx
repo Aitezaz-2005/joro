@@ -76,7 +76,7 @@ function isForbidden(error: unknown): boolean {
 }
 
 export function PlatformOrganizationsRoute() {
-  const [filter, setFilter] = useState<string>(ALL);
+  const [filter, setFilter] = useState<string>("pending");
   const [target, setTarget] = useState<PendingDecision | null>(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
@@ -270,8 +270,8 @@ export function PlatformOrganizationsRoute() {
     <AppShell>
       <div className="grid gap-6">
         <PageHeader
-          title="Organization review"
-          description="Approve or reject applications, and suspend or reinstate organizations."
+          title="Organizations waiting for approval"
+          description="Approve or decline new organizations. Change the status filter to suspend or reinstate."
         />
         <div className="grid max-w-xs gap-2">
           <Label htmlFor="status-filter">Status</Label>

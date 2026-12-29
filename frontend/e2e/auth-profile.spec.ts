@@ -154,7 +154,7 @@ test("sign up, verification notice, sign in, edit display name, sign out", async
   expect(calls.patchBodies).toEqual([{ display_name: "Ayesha Khan" }]);
 
   // Sign out.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign in to Joro" })).toBeVisible();
   expect(calls.logout).toBe(1);

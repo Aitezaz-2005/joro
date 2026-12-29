@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -34,6 +35,7 @@ import { ApiError } from "@/lib/api/errors";
 import { RateLimitedError } from "@/lib/api/client";
 import { useMe, useRequestDeactivation, useUpdateDisplayName } from "@/lib/api/me";
 import { displayNameSchema } from "@/lib/auth/schemas";
+import { useSession } from "@/lib/auth/session-store";
 
 const DEFAULT_RETRY_SECONDS = 60;
 const GENERIC_ERROR = "Something went wrong. Try again.";
@@ -226,6 +228,31 @@ function DeactivationSection({ requested }: { requested: boolean }) {
   );
 }
 
+function SignOutButton() {
+  const { signOut } = useSession();
+  const [pending, setPending] = useState(false);
+  async function handle() {
+    setPending(true);
+    try {
+      await signOut("/profile");
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-10 w-full sm:w-fit"
+      disabled={pending}
+      onClick={() => void handle()}
+    >
+      <LogOut aria-hidden="true" />
+      Sign out of this device
+    </Button>
+  );
+}
+
 export function ProfileRoute() {
   const me = useMe();
 
@@ -237,49 +264,47 @@ export function ProfileRoute() {
   } else {
     const profile = me.data;
     body = (
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Account</CardTitle>
-            <CardDescription>
-              How other members see you, and the email you sign in with.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4">
-              <div className="grid gap-1">
-                <dt className="text-label-lg text-on-surface-variant">Display name</dt>
-                <dd className="text-title-md break-words" data-testid="profile-display-name">
-                  {profile.display_name}
-                </dd>
-              </div>
-              <div className="grid gap-1">
-                <dt className="text-label-lg text-on-surface-variant">Email</dt>
-                <dd className="break-all">{profile.email}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle id="edit-heading">Edit display name</CardTitle>
-          </CardHeader>
-          <CardContent>
+      <Card className="mx-auto w-full max-w-2xl">
+        <CardHeader>
+          <CardTitle>Account</CardTitle>
+          <CardDescription>The name others see, and the email you sign in with.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          <dl className="grid gap-4">
+            <div className="grid gap-1">
+              <dt className="text-label-lg text-on-surface-variant">Display name</dt>
+              <dd className="text-title-md break-words" data-testid="profile-display-name">
+                {profile.display_name}
+              </dd>
+            </div>
+            <div className="grid gap-1">
+              <dt className="text-label-lg text-on-surface-variant">Email</dt>
+              <dd className="break-all">{profile.email}</dd>
+            </div>
+          </dl>
+          <SignOutButton />
+          <section
+            aria-labelledby="edit-heading"
+            className="grid gap-3 border-t border-outline-variant pt-6"
+          >
+            <h2 id="edit-heading" className="text-title-md text-on-surface">
+              Edit display name
+            </h2>
             <DisplayNameForm current={profile.display_name} />
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle id="deactivation-heading">Account deactivation</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </section>
+          <section
+            aria-labelledby="deactivation-heading"
+            className="grid gap-3 border-t border-outline-variant pt-6"
+          >
+            <h2 id="deactivation-heading" className="text-title-md text-on-surface">
+              Account deactivation
+            </h2>
             <DeactivationSection requested={profile.deactivation_requested} />
-          </CardContent>
-        </Card>
-      </div>
+          </section>
+        </CardContent>
+      </Card>
     );
   }
-
   return (
     <AppShell>
       <div className="grid gap-6">

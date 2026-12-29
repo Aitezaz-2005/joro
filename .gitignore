@@ -31,6 +31,7 @@ dist/
 build/
 frontend/dist/
 frontend/dist-e2e/
+frontend/dist-demo/
 .vite/
 
 # Test reports and coverage
@@ -45,6 +46,7 @@ reports/
 # Playwright artifacts
 playwright-report/
 playwright-report-integration/
+playwright-report-demo/
 playwright/.cache/
 blob-report/
 

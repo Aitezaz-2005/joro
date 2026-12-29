@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, ClipboardCheck, LayoutGrid, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, QrCode, Ticket, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 
 import { BrandMark } from "@/components/brand";
@@ -12,26 +12,25 @@ interface Step {
   icon: LucideIcon;
 }
 
-// Only what exists today (spec 05b, Requirement 5.1). Signed-in visitors reach their workspace
-// through "Sign in", which forwards them because the sign-in route redirects signed-in users.
+// Version 1 only: free events, QR tickets and check-in. Paused features are not mentioned.
 const STEPS: readonly Step[] = [
   {
     number: "01",
-    title: "Apply for a workspace",
-    body: "Create an account and describe your organization: its name, address slug, category, and currency.",
-    icon: Building2,
+    title: "Create your event",
+    body: "Register your organization, get approved, then publish an event with a date, a place, and a number of seats.",
+    icon: CalendarDays,
   },
   {
     number: "02",
-    title: "Get reviewed",
-    body: "A Platform Administrator approves the application. You can follow its status, and the reason if it is declined.",
-    icon: ClipboardCheck,
+    title: "Attendees get a QR ticket",
+    body: "People register with a name and email. No password is needed. The ticket is a QR code on their phone.",
+    icon: Ticket,
   },
   {
     number: "03",
-    title: "Run it in one place",
-    body: "Keep your organization's details current and switch between every organization you belong to.",
-    icon: LayoutGrid,
+    title: "Check people in at the door",
+    body: "Scan tickets with a phone. Each ticket works once. Invite your team as Manager or Check-in Staff.",
+    icon: QrCode,
   },
 ];
 
@@ -46,6 +45,9 @@ function PrimaryActions() {
       </Button>
       <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
         <Link to="/sign-in">Sign in</Link>
+      </Button>
+      <Button asChild size="lg" variant="ghost" className="w-full sm:w-auto">
+        <Link to="/explore">Explore events</Link>
       </Button>
     </div>
   );
@@ -81,8 +83,8 @@ export function HomeRoute() {
             </span>
           </h1>
           <p className="max-w-xl text-body-lg text-on-surface-variant">
-            Joro gives each organization its own secure workspace. Apply, get approved, and manage
-            your organizations from one calm place.
+            Joro helps organizations and communities run events. Create an event, share the link,
+            and check people in with QR codes.
           </p>
           <PrimaryActions />
         </section>
@@ -97,7 +99,7 @@ export function HomeRoute() {
             <div className="grid gap-2 text-center">
               <p className="text-label-md tracking-wide text-primary uppercase">How it works</p>
               <h2 id="steps-heading" className="text-headline-lg">
-                Three steps to an organized workspace.
+                Three steps from idea to full house.
               </h2>
             </div>
             <ol className="grid gap-4 md:grid-cols-3">
@@ -125,11 +127,10 @@ export function HomeRoute() {
           className="mx-auto grid w-full max-w-3xl justify-items-center gap-4 px-4 py-12 text-center"
         >
           <h2 id="cta-heading" className="text-headline-lg">
-            Make organization operations a little easier.
+            Run your next event with less effort.
           </h2>
           <p className="max-w-xl text-body-lg text-on-surface-variant">
-            Every organization keeps its data in its own workspace, and the server checks every
-            request.
+            Looking for something to attend? Browse upcoming events and get your ticket in a minute.
           </p>
           <PrimaryActions />
         </section>

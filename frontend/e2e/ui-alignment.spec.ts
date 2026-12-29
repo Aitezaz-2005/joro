@@ -159,7 +159,7 @@ const SIGNED_IN: readonly (readonly [string, string, string])[] = [
   ["organization-new", "/organizations/new", "Apply for an organization"],
   ["organization-home", `/organizations/${ORG_ID}`, "Riverside Volunteer Network"],
   ["organization-pending", `/organizations/${PENDING_ID}`, "Harbor Arts Collective"],
-  ["platform-review", "/platform/organizations", "Organization review"],
+  ["platform-review", "/platform/organizations", "Organizations waiting for approval"],
 ];
 
 const PUBLIC: readonly (readonly [string, string, RegExp | string])[] = [

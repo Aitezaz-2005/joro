@@ -1,91 +1,175 @@
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
-
-import { AppShell } from "@/components/app-shell";
+import type { ComponentType } from "react";
+import {
+  createBrowserRouter,
+  createMemoryRouter,
+  Navigate,
+  useParams,
+  type RouteObject,
+} from "react-router";
 import { PublicOnly, RequireAuth } from "@/components/route-guard";
-import { EventAttendanceRoute } from "@/routes/event-attendance";
-import { EventDetailRoute } from "@/routes/event-detail";
-import { EventFormRoute } from "@/routes/event-form";
-import { EventRegistrationsRoute } from "@/routes/event-registrations";
-import { EventsRoute } from "@/routes/events";
-import { MyTicketsRoute } from "@/routes/my-tickets";
-import { PublicEventRoute } from "@/routes/public-event";
-import { ForgotPasswordRoute } from "@/routes/forgot-password";
-import { HomeRoute } from "@/routes/home";
-import { InvitationAcceptRoute } from "@/routes/invitation-accept";
-import { MembersInvitationsRoute } from "@/routes/members-invitations";
-import { MembersLayoutRoute } from "@/routes/members-layout";
-import { MembersRoute } from "@/routes/members";
-import { MembershipApplicationsRoute } from "@/routes/membership-applications";
-import { NotFoundRoute } from "@/routes/not-found";
-import { OrganizationJoinRoute } from "@/routes/organization-join";
-import { RolesRoute } from "@/routes/roles";
-import { OrganizationHomeRoute } from "@/routes/organization-home";
-import { OrganizationLayoutRoute } from "@/routes/organization-layout";
-import { OrganizationNewRoute } from "@/routes/organization-new";
-import { OrganizationsRoute } from "@/routes/organizations";
-import { PlatformOrganizationsRoute } from "@/routes/platform-organizations";
-import { ProfileRoute } from "@/routes/profile";
-import { ResetPasswordRoute } from "@/routes/reset-password";
-import { SignInRoute } from "@/routes/sign-in";
-import { SignUpRoute } from "@/routes/sign-up";
-import { VerifyEmailRoute } from "@/routes/verify-email";
+import { isEnabled } from "@/lib/features";
+
+/** Route `lazy` loader for one named export: every route module becomes its own chunk. */
+function lazyRoute<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return async () => ({ Component: (await load())[name] });
+}
+
+/** Old public event address. Keeps existing links working. */
+function LegacyPublicEventRedirect() {
+  const { slug = "", eventId = "" } = useParams();
+  return (
+    <Navigate replace to={`/s/${encodeURIComponent(slug)}/events/${encodeURIComponent(eventId)}`} />
+  );
+}
+
+/** Paused features: their routes exist only while the flag is on, otherwise the not-found route answers. */
+const pausedOrganizationRoutes: RouteObject[] = [
+  ...(isEnabled("memberApplications")
+    ? [
+        {
+          path: "members/applications",
+          lazy: lazyRoute(
+            () => import("@/routes/membership-applications"),
+            "MembershipApplicationsRoute",
+          ),
+        },
+      ]
+    : []),
+  ...(isEnabled("customRoles")
+    ? [
+        {
+          path: "members/roles",
+          lazy: lazyRoute(() => import("@/routes/roles"), "RolesRoute"),
+        },
+        {
+          path: "members/invitations",
+          lazy: lazyRoute(() => import("@/routes/members-invitations"), "MembersInvitationsRoute"),
+        },
+      ]
+    : []),
+];
+
+const pausedAccountRoutes: RouteObject[] = isEnabled("memberApplications")
+  ? [
+      {
+        path: "/organizations/join",
+        lazy: lazyRoute(() => import("@/routes/organization-join"), "OrganizationJoinRoute"),
+      },
+    ]
+  : [];
 
 export const routes: RouteObject[] = [
-  { path: "/", element: <HomeRoute /> },
+  { path: "/", lazy: lazyRoute(() => import("@/routes/home"), "HomeRoute") },
+  { path: "/explore", lazy: lazyRoute(() => import("@/routes/explore"), "ExploreRoute") },
+  {
+    path: "/s/:slug",
+    lazy: lazyRoute(() => import("@/routes/organization-page"), "OrganizationPageRoute"),
+  },
+  {
+    path: "/s/:slug/events/:eventId",
+    lazy: lazyRoute(() => import("@/routes/public-event"), "PublicEventRoute"),
+  },
+  {
+    path: "/s/:slug/events/:eventId/register",
+    lazy: lazyRoute(() => import("@/routes/event-register"), "EventRegisterRoute"),
+  },
+  { path: "/public/:slug/events/:eventId", element: <LegacyPublicEventRedirect /> },
+  {
+    path: "/tickets/:token",
+    lazy: lazyRoute(() => import("@/routes/ticket-page"), "TicketPageRoute"),
+  },
+  {
+    path: "/my-tickets",
+    lazy: lazyRoute(() => import("@/routes/my-tickets"), "MyTicketsRoute"),
+  },
   {
     element: <PublicOnly />,
     children: [
-      { path: "/sign-in", element: <SignInRoute /> },
-      { path: "/sign-up", element: <SignUpRoute /> },
-      { path: "/forgot-password", element: <ForgotPasswordRoute /> },
+      { path: "/sign-in", lazy: lazyRoute(() => import("@/routes/sign-in"), "SignInRoute") },
+      { path: "/sign-up", lazy: lazyRoute(() => import("@/routes/sign-up"), "SignUpRoute") },
+      {
+        path: "/forgot-password",
+        lazy: lazyRoute(() => import("@/routes/forgot-password"), "ForgotPasswordRoute"),
+      },
     ],
   },
-  { path: "/reset-password", element: <ResetPasswordRoute /> },
-  { path: "/verify-email", element: <VerifyEmailRoute /> },
-  { path: "/public/:slug/events/:eventId", element: <PublicEventRoute /> },
+  {
+    path: "/reset-password",
+    lazy: lazyRoute(() => import("@/routes/reset-password"), "ResetPasswordRoute"),
+  },
+  {
+    path: "/verify-email",
+    lazy: lazyRoute(() => import("@/routes/verify-email"), "VerifyEmailRoute"),
+  },
   {
     element: <RequireAuth />,
     children: [
-      { path: "/profile", element: <ProfileRoute /> },
+      { path: "/profile", lazy: lazyRoute(() => import("@/routes/profile"), "ProfileRoute") },
       {
-        path: "/my-tickets",
-        element: (
-          <AppShell>
-            <MyTicketsRoute />
-          </AppShell>
-        ),
+        path: "/organizations",
+        lazy: lazyRoute(() => import("@/routes/organizations"), "OrganizationsRoute"),
       },
-      { path: "/organizations", element: <OrganizationsRoute /> },
-      { path: "/organizations/new", element: <OrganizationNewRoute /> },
-      { path: "/organizations/join", element: <OrganizationJoinRoute /> },
+      {
+        path: "/organizations/new",
+        lazy: lazyRoute(() => import("@/routes/organization-new"), "OrganizationNewRoute"),
+      },
+      ...pausedAccountRoutes,
       {
         path: "/organizations/:organizationId",
-        element: <OrganizationLayoutRoute />,
+        lazy: lazyRoute(() => import("@/routes/organization-layout"), "OrganizationLayoutRoute"),
         children: [
-          { index: true, element: <OrganizationHomeRoute /> },
-          { path: "events", element: <EventsRoute /> },
-          { path: "events/new", element: <EventFormRoute /> },
-          { path: "events/:eventId", element: <EventDetailRoute /> },
-          { path: "events/:eventId/edit", element: <EventFormRoute /> },
-          { path: "events/:eventId/registrations", element: <EventRegistrationsRoute /> },
-          { path: "events/:eventId/attendance", element: <EventAttendanceRoute /> },
+          {
+            index: true,
+            lazy: lazyRoute(() => import("@/routes/organization-home"), "OrganizationHomeRoute"),
+          },
+          {
+            path: "events",
+            lazy: lazyRoute(() => import("@/routes/events"), "EventsRoute"),
+          },
+          {
+            path: "events/new",
+            lazy: lazyRoute(() => import("@/routes/event-form"), "EventFormRoute"),
+          },
+          {
+            path: "events/:eventId",
+            lazy: lazyRoute(() => import("@/routes/event-detail"), "EventDetailRoute"),
+          },
+          {
+            path: "events/:eventId/edit",
+            lazy: lazyRoute(() => import("@/routes/event-form"), "EventFormRoute"),
+          },
+          {
+            path: "events/:eventId/registrations",
+            lazy: lazyRoute(
+              () => import("@/routes/event-registrations"),
+              "EventRegistrationsRoute",
+            ),
+          },
+          {
+            path: "events/:eventId/attendance",
+            lazy: lazyRoute(() => import("@/routes/event-attendance"), "EventAttendanceRoute"),
+          },
           {
             path: "members",
-            element: <MembersLayoutRoute />,
-            children: [
-              { index: true, element: <MembersRoute /> },
-              { path: "applications", element: <MembershipApplicationsRoute /> },
-              { path: "invitations", element: <MembersInvitationsRoute /> },
-              { path: "roles", element: <RolesRoute /> },
-            ],
+            lazy: lazyRoute(() => import("@/routes/team"), "TeamRoute"),
           },
+          ...pausedOrganizationRoutes,
         ],
       },
-      { path: "/invitations/accept", element: <InvitationAcceptRoute /> },
-      { path: "/platform/organizations", element: <PlatformOrganizationsRoute /> },
+      {
+        path: "/invitations/accept",
+        lazy: lazyRoute(() => import("@/routes/invitation-accept"), "InvitationAcceptRoute"),
+      },
+      {
+        path: "/platform/organizations",
+        lazy: lazyRoute(
+          () => import("@/routes/platform-organizations"),
+          "PlatformOrganizationsRoute",
+        ),
+      },
     ],
   },
-  { path: "*", element: <NotFoundRoute /> },
+  { path: "*", lazy: lazyRoute(() => import("@/routes/not-found"), "NotFoundRoute") },
 ];
 
 export function createAppRouter() {

@@ -1,29 +1,18 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
 import { ApiError } from "@/lib/api/errors";
-import type { EventModel, PublicEvent, RegistrationCreated } from "@/lib/api/events";
+import type { PublicEvent } from "@/lib/api/events";
+import { renderRoute } from "@/test/render-route";
 
-const mocks = vi.hoisted(() => ({
-  session: { status: "authenticated" } as { status: string },
-  publicQuery: {} as Record<string, unknown>,
-  orgsQuery: {} as Record<string, unknown>,
-  detailQuery: {} as Record<string, unknown>,
-  mutate: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
-vi.mock("@/lib/auth/session-store", () => ({ useSession: () => mocks.session }));
-vi.mock("@/lib/api/organizations", () => ({ useMyOrganizations: () => mocks.orgsQuery }));
-vi.mock("@/lib/api/events", () => ({
-  usePublicEvent: () => mocks.publicQuery,
-  useEvent: () => mocks.detailQuery,
-  useRegisterForEvent: () => ({ mutate: mocks.mutate, isPending: false }),
-}));
+vi.mock("@/lib/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+  return { ...actual, apiFetch: mocks.apiFetch };
+});
 
 import { PublicEventRoute } from "./public-event";
-
-const ORG_ID = "11111111-1111-1111-1111-111111111111";
 
 function publicEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
   return {
@@ -42,209 +31,82 @@ function publicEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
   };
 }
 
-function detail(overrides: Partial<EventModel> = {}): EventModel {
-  return {
-    id: "evt-1",
-    title: "Spring Meetup",
-    description: "Come along.",
-    format: "physical",
-    visibility: "public",
-    cost_designation: "free",
-    starts_at: "2030-05-01T10:00:00Z",
-    ends_at: "2030-05-01T12:00:00Z",
-    registration_opens_at: "2030-04-01T00:00:00Z",
-    registration_closes_at: "2030-04-30T00:00:00Z",
-    status: "published",
-    registration_state: "registration_open",
-    timing_state: null,
-    ticket_types: [
-      {
-        id: "tt-1",
-        name: "General",
-        price_minor: 0,
-        currency: "PKR",
-        is_available: true,
-        is_active: true,
-      },
-    ],
-    my_registration_id: null,
-    ...overrides,
-  } as EventModel;
+function notFound() {
+  return new ApiError({ status: 404, code: "not_found", message: "Not found." });
 }
 
-function created(overrides: Partial<RegistrationCreated> = {}): RegistrationCreated {
-  return {
-    id: "reg-1",
-    event_id: "evt-1",
-    ticket_type_id: "tt-1",
-    ticket_type_name: "General",
-    status: "confirmed",
-    price_minor_snapshot: 0,
-    currency: "PKR",
-    created_at: "2030-04-02T00:00:00Z",
-    ticket_token: "opaque-token-value",
-    ticket_version: 1,
-    ...overrides,
-  };
+function show(slug = "chess", id = "evt-1") {
+  return renderRoute(<PublicEventRoute />, {
+    path: "/s/:slug/events/:eventId",
+    url: `/s/${slug}/events/${id}`,
+  });
 }
 
-function setup(
-  opts: {
-    status?: string;
-    pub?: PublicEvent;
-    member?: boolean;
-    detail?: EventModel;
-    publicQuery?: Record<string, unknown>;
-  } = {},
-) {
-  mocks.session = { status: opts.status ?? "authenticated" };
-  mocks.publicQuery = opts.publicQuery ?? {
-    isPending: false,
-    isError: false,
-    data: opts.pub ?? publicEvent(),
-  };
-  mocks.orgsQuery = {
-    isPending: false,
-    isError: false,
-    data: { items: opts.member === false ? [] : [{ id: ORG_ID, slug: "chess" }] },
-  };
-  mocks.detailQuery = {
-    isPending: false,
-    isError: false,
-    data: opts.detail ?? detail(),
-    refetch: vi.fn(),
-  };
-  return render(
-    <MemoryRouter initialEntries={["/o/chess/events/evt-1"]}>
-      <Routes>
-        <Route path="/o/:slug/events/:eventId" element={<PublicEventRoute />} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
+describe("event page", () => {
+  beforeEach(() => mocks.apiFetch.mockReset());
+  afterEach(() => vi.unstubAllEnvs());
 
-beforeEach(() => {
-  mocks.mutate.mockReset();
-});
-
-describe("PublicEventRoute states", () => {
-  it("shows the event and a sign-in prompt when signed out", () => {
-    setup({ status: "unauthenticated" });
-    expect(screen.getByRole("heading", { name: "Spring Meetup" })).toBeTruthy();
-    expect(screen.getByTestId("public-event-sign-in")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toContain(
-      "/sign-in?next=",
-    );
-    expect(screen.queryByRole("button", { name: "Register" })).toBeNull();
+  it("shows loading, then an open event with a Register link", async () => {
+    mocks.apiFetch.mockResolvedValue(publicEvent());
+    show();
+    expect(screen.getByText("Loading event...")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Spring Meetup" })).toBeTruthy();
+    expect(screen.getByText("Open for registration")).toBeTruthy();
+    const register = screen.getByRole("link", { name: "Register" });
+    expect(register.getAttribute("href")).toBe("/s/chess/events/evt-1/register");
+    expect(screen.queryByText("Demo data")).toBeNull();
   });
 
-  it("asks a non-member to join", () => {
-    setup({ member: false });
-    expect(screen.getByTestId("public-event-join")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Join organization" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Register" })).toBeNull();
-  });
-
-  it("shows an enabled Register button for an upcoming open event", () => {
-    setup();
-    expect(screen.getByText("Registration open")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Register" }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
-  });
-
-  it("disables Register with a reason when registration is closed", () => {
-    setup({ pub: publicEvent({ registration_state: "registration_closed" }) });
-    expect((screen.getByRole("button", { name: "Register" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect(screen.getByText("Registration is closed.")).toBeTruthy();
-  });
-
-  it("disables Register with a reason when the event is full", () => {
-    setup({
-      pub: publicEvent({
+  it("disables registration when the event is full", async () => {
+    mocks.apiFetch.mockResolvedValue(
+      publicEvent({
         ticket_types: [{ name: "General", price_minor: 0, currency: "PKR", is_available: false }],
       }),
-      detail: detail({
-        ticket_types: [
-          {
-            id: "tt-1",
-            name: "General",
-            price_minor: 0,
-            currency: "PKR",
-            is_available: false,
-            is_active: true,
-          },
-        ],
-      }),
-    });
-    expect((screen.getByRole("button", { name: "Register" }) as HTMLButtonElement).disabled).toBe(
-      true,
     );
-    expect(screen.getByText("This event is full or has no tickets on sale.")).toBeTruthy();
+    show();
+    const button = await screen.findByRole("button", { name: "Register" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("event-reason").textContent).toBe("This event is full.");
+    expect(screen.queryByRole("link", { name: "Register" })).toBeNull();
   });
 
-  it("disables Register with a reason when the event is cancelled", () => {
-    setup({ detail: detail({ status: "cancelled" }) });
-    expect((screen.getByRole("button", { name: "Register" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect(screen.getByText("This event has been cancelled.")).toBeTruthy();
+  it("disables registration when registration is closed", async () => {
+    mocks.apiFetch.mockResolvedValue(publicEvent({ registration_state: "registration_closed" }));
+    show();
+    const button = await screen.findByRole("button", { name: "Register" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("event-reason").textContent).toBe("Registration is closed.");
   });
 
-  it("shows event not found on a 404", () => {
-    setup({
-      publicQuery: {
-        isPending: false,
-        isError: true,
-        error: new ApiError({ status: 404, code: "not_found", message: "x" }),
-      },
-    });
-    expect(screen.getByTestId("public-event-not-found")).toBeTruthy();
-  });
-});
-
-describe("PublicEventRoute registration", () => {
-  it("shows the QR ticket after a free registration succeeds", () => {
-    mocks.mutate.mockImplementation((_id, handlers) => handlers.onSuccess(created()));
-    const { container } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
-    expect(mocks.mutate).toHaveBeenCalledWith("tt-1", expect.anything());
-    expect(screen.getByTestId("public-event-ticket")).toBeTruthy();
-    expect(container.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("Registered")).toBeTruthy();
+  it("shows a not-found state for an unknown event", async () => {
+    mocks.apiFetch.mockRejectedValueOnce(notFound());
+    show();
+    expect(await screen.findByTestId("public-event-not-found")).toBeTruthy();
   });
 
-  it("shows pending payment with no QR and no payment-success wording", () => {
-    mocks.mutate.mockImplementation((_id, handlers) =>
-      handlers.onSuccess(
-        created({ status: "pending_payment", ticket_token: null, price_minor_snapshot: 5000 }),
-      ),
-    );
-    const { container } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
-    expect(screen.getByTestId("public-event-pending")).toBeTruthy();
-    expect(screen.getByText("Pending payment")).toBeTruthy();
-    expect(screen.queryByTestId("public-event-ticket")).toBeNull();
-    expect(container.querySelector("svg[role='img']")).toBeNull();
-    expect(screen.queryByTitle("Your ticket QR code")).toBeNull();
-    expect(document.body.textContent ?? "").not.toMatch(
-      /payment (successful|received|confirmed|complete)|paid/i,
-    );
+  it("shows an error state with retry", async () => {
+    mocks.apiFetch.mockRejectedValueOnce(new Error("network"));
+    show();
+    expect(await screen.findByTestId("public-event-error")).toBeTruthy();
+    mocks.apiFetch.mockResolvedValue(publicEvent());
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Spring Meetup" })).toBeTruthy();
   });
 
-  it.each([
-    ["event_full", "This event is full."],
-    ["already_registered", "You are already registered for this event."],
-    ["registration_closed", "Registration for this event is closed."],
-    ["event_cancelled", "This event has been cancelled."],
-  ])("shows a specific message for %s", (code, message) => {
-    mocks.mutate.mockImplementation((_id, handlers) =>
-      handlers.onError(new ApiError({ status: 409, code, message: "server text" })),
-    );
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
-    expect(screen.getByRole("alert").textContent).toBe(message);
+  it("falls back to a demo event, with the badge, when the flag is on", async () => {
+    vi.stubEnv("VITE_USE_DEMO_DATA", "true");
+    mocks.apiFetch.mockRejectedValueOnce(notFound());
+    show("demo-robotics-society", "demo-event-1");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Robot Build Night" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Demo data")).toBeTruthy();
+  });
+
+  it("has no axe violations", async () => {
+    mocks.apiFetch.mockResolvedValue(publicEvent());
+    const { container } = show();
+    await screen.findByRole("heading", { level: 1, name: "Spring Meetup" });
+    expect((await axe(container)).violations).toEqual([]);
   });
 });

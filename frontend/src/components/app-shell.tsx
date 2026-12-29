@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items: NavItem[] = [
     ...(currentId ? [{ to: orgPath(currentId), label: "Overview", icon: LayoutGrid }] : []),
     ...(currentId && currentApproved
-      ? [{ to: orgPath(currentId, "members"), label: "Members", icon: Users }]
+      ? [{ to: orgPath(currentId, "members"), label: "Team", icon: Users }]
       : []),
     ...(currentId && currentApproved
       ? [{ to: eventsPath(currentId), label: "Events", icon: CalendarDays }]

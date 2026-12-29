@@ -1,122 +1,59 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { MyRegistration } from "@/lib/api/events";
-
-const TOKEN = "opaque-ticket-token-XYZ789";
-
-const mocks = vi.hoisted(() => ({
-  query: {} as Record<string, unknown>,
-  mutate: vi.fn(),
-  reset: vi.fn(),
-  issued: "" as string,
-}));
-
-vi.mock("qrcode.react", () => ({
-  QRCodeSVG: ({ value }: { value: string }) => <svg data-testid="qr" data-value={value} />,
-}));
-vi.mock("@/lib/api/events", () => ({
-  useMyRegistrations: () => mocks.query,
-  useIssueTicket: () => ({
-    mutate: (id: string, opts: { onSuccess: (r: { ticket_token: string }) => void }) => {
-      mocks.mutate(id);
-      opts.onSuccess({ ticket_token: mocks.issued });
-    },
-    reset: mocks.reset,
-    isPending: false,
-    isError: false,
-    error: null,
-  }),
-}));
-
+import { fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import { loadTickets, saveTicket } from "@/lib/tickets/device-tickets";
+import { renderRoute } from "@/test/render-route";
 import { MyTicketsRoute } from "./my-tickets";
 
-function reg(overrides: Partial<MyRegistration> = {}): MyRegistration {
+function ticket(token: string, title: string) {
   return {
-    id: "reg-1",
-    event_id: "evt-1",
-    event_title: "Spring Meetup",
-    starts_at: "2030-05-01T10:00:00Z",
-    organization_id: "org-1",
-    organization_name: "Chess Club",
-    status: "confirmed",
-    registration_state: null,
-    timing_state: null,
-    ...overrides,
+    token,
+    eventId: `e-${token}`,
+    eventTitle: title,
+    startsAt: "2030-05-01T10:00:00Z",
+    holderName: "Ayesha Noor",
+    savedAt: "2030-04-01T00:00:00Z",
   };
 }
 
-function setItems(items: MyRegistration[]) {
-  mocks.query = {
-    isPending: false,
-    isError: false,
-    data: { items, next_cursor: null },
-    refetch: vi.fn(),
-  };
+function show() {
+  return renderRoute(<MyTicketsRoute />, { path: "/my-tickets", url: "/my-tickets" });
 }
 
-beforeEach(() => {
-  mocks.issued = TOKEN;
-  mocks.mutate.mockClear();
-  mocks.reset.mockClear();
-});
+describe("my tickets", () => {
+  beforeEach(() => window.localStorage.clear());
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  localStorage.clear();
-  sessionStorage.clear();
-});
-
-describe("MyTicketsRoute", () => {
-  it("shows no QR and no ticket button for a pending_payment row", () => {
-    setItems([reg({ status: "pending_payment" })]);
-    render(<MyTicketsRoute />);
-    expect(screen.getByText("Spring Meetup")).toBeTruthy();
-    expect(screen.queryByTestId("qr")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Show ticket" })).toBeNull();
-  });
-
-  it("renders the empty state", () => {
-    setItems([]);
-    render(<MyTicketsRoute />);
+  it("shows an empty state when this device holds no tickets", () => {
+    show();
     expect(screen.getByTestId("my-tickets-empty")).toBeTruthy();
   });
 
-  it("encodes the token in the QR and keeps it out of storage, cookies and console", () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
-      vi.spyOn(console, m).mockImplementation(() => undefined),
-    );
-    setItems([reg()]);
-    render(<MyTicketsRoute />);
-    expect(screen.queryByTestId("qr")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show ticket" }));
-
-    expect(mocks.mutate).toHaveBeenCalledWith("reg-1");
-    expect(screen.getByTestId("qr").getAttribute("data-value")).toBe(TOKEN);
-    expect(JSON.stringify({ ...localStorage })).not.toContain(TOKEN);
-    expect(JSON.stringify({ ...sessionStorage })).not.toContain(TOKEN);
-    expect(document.cookie).not.toContain(TOKEN);
-    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  it("lists only the tickets saved on this device", () => {
+    saveTicket(ticket("t1", "Spring Meetup"));
+    saveTicket(ticket("t2", "Robot Build Night"));
+    show();
+    const list = screen.getByTestId("my-tickets-list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(list)
+        .getByRole("link", { name: /Show ticket for Spring Meetup/ })
+        .getAttribute("href"),
+    ).toBe("/tickets/t1");
   });
 
-  it("discards the token when the ticket is hidden", () => {
-    setItems([reg()]);
-    render(<MyTicketsRoute />);
-    fireEvent.click(screen.getByRole("button", { name: "Show ticket" }));
-    fireEvent.click(screen.getByRole("button", { name: "Hide ticket" }));
-
-    expect(screen.queryByTestId("qr")).toBeNull();
-    expect(document.body.innerHTML).not.toContain(TOKEN);
-    expect(mocks.reset).toHaveBeenCalled();
+  it("removes one ticket from this device and keeps the others", () => {
+    saveTicket(ticket("t1", "Spring Meetup"));
+    saveTicket(ticket("t2", "Robot Build Night"));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /Remove Spring Meetup/ }));
+    expect(screen.queryByText("Spring Meetup")).toBeNull();
+    expect(screen.getByText("Robot Build Night")).toBeTruthy();
+    expect(loadTickets().map((item) => item.token)).toEqual(["t2"]);
   });
 
-  it("discards the token when the view unmounts", () => {
-    setItems([reg()]);
-    const { unmount } = render(<MyTicketsRoute />);
-    fireEvent.click(screen.getByRole("button", { name: "Show ticket" }));
-    unmount();
-    expect(document.body.innerHTML).not.toContain(TOKEN);
+  it("has no axe violations", async () => {
+    saveTicket(ticket("t1", "Spring Meetup"));
+    const { container } = show();
+    expect((await axe(container)).violations).toEqual([]);
   });
 });
