@@ -228,6 +228,46 @@ Notes:
 - `PATCH /organizations/{org}` stays owner-only.
 - New error codes in this section: `escalation_not_allowed`, `self_change_not_allowed`, `role_locked`, `owner_protected`, `role_in_use`, `role_name_taken`, `role_limit_reached`, `invitation_exists`, `invitation_limit_reached`, `already_member`, `application_pending`, `membership_suspended`, `membership_removed`, `membership_not_active`, `owner_cannot_hold_roles`, `email_not_verified`.
 
+### 2.11 Delivered by `06-events-registration-attendance`
+
+All routes sit under `/api/v1`. Where a row here differs from sections 2.2, 2.4, and 2.6, this section is the delivered contract. Source: `app/api/events.py`, `registrations.py`, `attendance.py`, `public.py`, `me.py`. Every route runs the rate limit first, then one access kind (`operational_member` or `permission`), then body parsing, so a non-member gets 404 and a member without the permission gets 403 before any body is read. `organization_id` comes from the URL only.
+
+| Method and path | Access | Success | Notes |
+|---|---|---|---|
+| GET `/organizations/{org}/events` | `operational_member` | 200 page | Query `status`, `limit`, `cursor`. Drafts are hidden from callers without `events.manage` |
+| POST `/organizations/{org}/events` | `events.manage` | 201 | Creates a draft. `event.created` |
+| GET `/organizations/{org}/events/{event}` | `operational_member` | 200 | Draft is 404 without `events.manage` |
+| PATCH `/organizations/{org}/events/{event}` | `events.manage` | 200 | `event_locked`, `event_field_locked` (409). `event.updated` |
+| POST `.../events/{event}/publish` | `events.publish` | 200 | `event_incomplete`, `no_ticket_type` (409). `event.published` |
+| POST `.../events/{event}/cancel` | `events.manage` | 200 | Body `{reason}`. `event.cancelled` |
+| POST `.../events/{event}/complete` | `events.manage` | 200 | `event_not_ended` (409). `event.completed` |
+| POST `.../events/{event}/archive` | `events.manage` | 200 | `event.archived` |
+| POST `.../events/{event}/ticket-types` | `events.manage` | 201 | `ticket_type.created` |
+| PATCH `.../events/{event}/ticket-types/{ticket_type}` | `events.manage` | 200 | `ticket_type_locked`, `ticket_type_name_taken` (409). `ticket_type.updated` |
+| POST `.../events/{event}/registrations` | `operational_member` | 201 | Body `{ticket_type_id}`. Free: confirmed, one-time `ticket_token`. Paid: `pending_payment`, no token. `registration.created` |
+| GET `.../events/{event}/registrations` | `operational_member`, function checks `registrations.view` | 200 page | Query `status`, `limit`, `cursor`. Default limit 50 |
+| POST `/organizations/{org}/registrations/{id}/cancel` | `operational_member`, registrant or `events.manage` | 200 or 204 | See below. `registration.cancelled` |
+| POST `/organizations/{org}/registrations/{id}/ticket` | `operational_member`, registrant | 200 | Issues or rotates, token returned once. `ticket.issued` |
+| POST `.../events/{event}/check-ins` | `attendance.scan` | 201 | Body `{token}`, rate-limit class `scan`. `checkin.recorded` |
+| POST `.../events/{event}/check-ins/manual` | `attendance.scan` | 201 | Body by registration ID or pasted token. `checkin.recorded` |
+| GET `.../events/{event}/attendance` | `operational_member`, function checks `attendance.view` | 200 | Summary and participants. Query `limit` |
+| POST `/organizations/{org}/check-ins/{id}/reversal` | `attendance.reverse` | 204 | Body `{reason}`. `checkin.reversed` |
+| GET `/me/registrations` | `authenticated` | 200 page | Own registrations. Hides organizations that are not `approved` |
+| GET `/public/organizations/{slug}/events` | public | 200 page | Published events only |
+| GET `/public/organizations/{slug}/events/{event_id}` | public | 200 | Fixed field set, no `online_url`, counts, or organization IDs |
+
+Behaviors that differ from the earlier tables:
+
+- Reversal returns 204 with no body, not 200.
+- Registration cancel returns 200 with a `RegistrationModel`. It returns 204 with no body when the caller cannot read the row back after the commit (a manager with `events.manage` but without `registrations.view` cancelling another user's registration). The cancel is committed in both cases.
+- Event create, update, and cancel bodies accept up to 64 KiB (`EVENT_BODY_MAX_BYTES`). Other routes keep the default 4 KiB cap and answer 413 above it.
+- The public events list returns 404 `not_found` when the organization is not `approved`, not an empty page. Draft, members-only, and cancelled events never appear.
+- A failed audit write rolls the change back and returns 503 `service_unavailable`.
+- Paging uses an opaque `cursor` (max 512 characters) and `limit` from 1 to 50. Default is 20 for events, public events, and my registrations, and 50 for the participant list. A bad cursor returns 422 `invalid_cursor`, a limit outside 1 to 50 returns 422.
+- The scan route uses the `scan` rate-limit class (`RATE_LIMIT_SCAN_PER_MINUTE`, default 120 per minute per caller). Other check-in writes use the `write` class. Over the limit returns 429 with `Retry-After`.
+- The scan token is checked for format before any database call. Any unusable token (malformed, unknown, rotated, cancelled registration, other event or organization) returns the same 404 `ticket_not_found` body.
+- New error codes: `event_locked`, `event_field_locked`, `cost_designation_conflict`, `event_incomplete`, `no_ticket_type`, `invalid_event_transition`, `event_not_ended`, `ticket_price_invalid`, `ticket_type_locked`, `ticket_type_name_taken`, `event_cancelled`, `event_not_open`, `registration_closed`, `ticket_type_unavailable`, `already_registered`, `event_full`, `invalid_registration_transition`, `registration_checked_in`, `registration_not_confirmed`, `ticket_not_found`, `ticket_already_used`, `event_not_open_for_check_in`, `checkin_already_reversed`, `invalid_cursor`.
+
 ## 3. Cross-cutting API tests
 
 | Test | Expectation |

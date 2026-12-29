@@ -254,3 +254,61 @@ Paths: backend code under `backend/app/` (`rbac/`, `api/memberships.py`, `api/in
 | 28 | Scope limits | Whole spec | None (documentation criterion) |
 
 Negative authorization cases that this spec will make testable (NA-05 to NA-18, NA-47, NA-48, NA-52, NA-53) have no spec-05 test yet. Their coverage from spec 04 (section 5) applies only to organization-level behavior, not to membership or role endpoints.
+
+## 7. Spec `06-events-registration-attendance`: requirement to code and test
+
+Source: `.kiro/specs/06-events-registration-attendance/requirements.md` (Requirements 1 to 26), `design.md`, and `tasks.md`. Property numbers (P1 to P14) are the correctness properties of that design.
+
+Paths: migration `supabase/migrations/20250101000400_events_registration_attendance.sql` (MIG3); backend code under `backend/app/events/` and `backend/app/api/` (`events.py`, `registrations.py`, `attendance.py`, `public.py`, `me.py`); frontend code under `frontend/src/` (`routes/`, `components/`, `lib/api/events.ts`, `lib/events/`). Test paths are relative to `backend/tests/` unless they start with `frontend/`.
+
+Short names: DB = `db/test_events_migration.py`, `db/test_events_constraints.py`, `db/test_events_rls.py`. API = `api/test_events_<name>.py`. PROP = `property/test_events_<name>.py`. UNIT = `unit/test_events_cursor_rules_errors.py`. CONC = `concurrency/test_events_concurrency.py`. E2E = `frontend/e2e/events-registration-attendance.spec.ts`. Shared helper: `api/events_support.py` (no tests).
+
+| Req | Topic | Code | Tests |
+|---|---|---|---|
+| 1 | Data model, stored states, DELETE rejected | MIG3 (tables, triggers) | DB constraints (status pairs, windows, locked fields, DELETE and TRUNCATE) |
+| 2 | Derived states | `events/states.py` | PROP `states_properties` (P1), `states_monotonic_properties` (P2); UNIT |
+| 3 | Create and edit events | `events/service.py`, `events/schemas.py`, `api/events.py` | API `crud`; PROP `roundtrip_properties` (P3), `invalid_body_properties` (P4), `locked_properties` (P5); API `audit` (3.9) |
+| 4 | Ticket types | `events/service.py`, MIG3 triggers | API `crud`; DB constraints; API `audit` (4.10) |
+| 5 | Publish, cancel, complete, archive | `events/service.py`, MIG3 (`transition_event`) | API `crud`; CONC (5.10); API `audit` (5.8, 5.9) |
+| 6 | Event list and detail | `events/service.py`, `events/cursor.py` | API `crud` (status filter, cursor); API `exposure` (6.5, 6.6); PROP `pagination_properties` (P13); UNIT (cursor) |
+| 7 | Free registration | `events/service.py`, `api/registrations.py` | API `registration_rules`; API `audit` (7.5) |
+| 8 | Paid registration stays `pending_payment` | `events/service.py`, MIG3 (`registrations_status_guard`) | API `paid_never_confirmed`; API `registration_rules` (8.7); DB constraints (8.3) |
+| 9 | Capacity, windows, duplicates | MIG3 (`register_for_event`, capacity trigger) | API `registration_rules`; CONC (9.1, 9.3, 9.7); PROP `registration_gating_properties` (P6), `no_oversell_properties` (P7); DB constraints (9.4, 9.5) |
+| 10 | Cancellation | MIG3 (`cancel_registration`), `api/registrations.py` | API `cancel_and_mine`; PROP `capacity_state_machine` (P8); API `audit` (10.6) |
+| 11 | QR ticket token | `events/tokens.py`, MIG3 (`issue_ticket`) | PROP `token_format_properties` (P9), `token_hash_properties` (P10), `rotation_properties` (P11); API `token_misuse`; API `checkin_flow` (11.4); frontend `components/qr-ticket.test.tsx` (11.9) |
+| 12 | Check-in by QR scan | `events/service.py`, `api/attendance.py`, MIG3 (`record_check_in`) | API `token_misuse`; API `checkin_flow` (12.1, 12.6, 12.10); CONC (12.7); API `rbac_matrix` (12.12); API `audit` (12.8, 12.9) |
+| 13 | Manual attendance | `api/attendance.py`, MIG3 (`record_manual_check_in`) | API `checkin_flow`; API `paid_never_confirmed` (13.2); frontend `routes/event-attendance.test.tsx` (13.6) |
+| 14 | Check-in reversal | `api/attendance.py`, MIG3 (`reverse_check_in`) | API `checkin_flow`; API `rbac_matrix` (14.3); DB constraints (14.6, 14.7); API `audit` (14.4) |
+| 15 | Participant list, attendance summary | `events/service.py`, MIG3 (`list_event_registrations`, `event_attendance`) | PROP `attendance_counts_properties` (P12), `list_exposure_properties` (P14), `pagination_properties` (P13); API `exposure` (15.4); API `cross_org` (15.6); UNIT (15.7) |
+| 16 | My registrations | `api/me.py`, MIG3 (`my_registrations`) | API `cancel_and_mine`; frontend `routes/my-tickets.test.tsx` |
+| 17 | Public event routes | `api/public.py`, MIG3 (`public_list_events`, `public_get_event`) | API `exposure`; DB rls (17.6) |
+| 18 | Tenant isolation, error shape | `auth/tenancy.py`, `events/errors.py` | API `cross_org`; API `rbac_matrix`; DB rls; UNIT (error mapping, 18.2) |
+| 19 | Permission enforcement | `auth/tenancy.py`, `rbac/catalog.py` | API `rbac_matrix` (incl. Platform Administrator without membership, 19.7) |
+| 20 | Audit trail | MIG3 (`audit.append` in each function) | API `audit` |
+| 21 | Event screens | `routes/events.tsx`, `event-detail.tsx`, `event-form.tsx` | frontend `routes/event-form.test.tsx`, `routes/events.test.tsx`, `routes/events-a11y.test.tsx`, `lib/events/helpers.test.ts`; E2E |
+| 22 | Public page, registration, tickets | `routes/public-event.tsx`, `routes/my-tickets.tsx`, `components/qr-ticket.tsx` | frontend `routes/public-event.test.tsx`, `routes/my-tickets.test.tsx`, `components/qr-ticket.test.tsx`, `lib/api/events.test.ts` (22.10); E2E |
+| 23 | Participant list, attendance screens | `routes/event-registrations.tsx`, `event-attendance.tsx`, `lib/events/use-qr-scanner.ts` | frontend `routes/event-registrations.test.tsx`, `routes/event-attendance.test.tsx`, `lib/events/use-qr-scanner.test.tsx`, `routes/events-a11y.test.tsx` (23.9); E2E |
+| 24 | Migration | MIG3 | DB migration (apply on empty and Stage 5 databases, earlier files unchanged, rollback note, six `is_enforced` flips, no row count change); DB constraints; DB rls |
+| 25 | Test coverage | This table | See the Requirement 25 table below |
+| 26 | Documentation and review | `docs/DATABASE_SCHEMA.md`, `API_PLAN.md`, `RBAC_MATRIX.md`, this file, `TEST_DATABASE.md`; `docs/reviews/06-events-registration-attendance-REVIEW.md` (task 19.1) | Documentation criteria, checked by reading. 26.5 to 26.7: review file |
+
+### Requirement 25 to test file
+
+| Criterion | Test files |
+|---|---|
+| 25.1 | DB migration, DB constraints, DB rls |
+| 25.2 | API `rbac_matrix` |
+| 25.3 | API `cross_org` |
+| 25.4 | CONC; PROP `no_oversell_properties`, `capacity_state_machine` |
+| 25.5 | API `registration_rules` (windows, duplicate, cancelled event), API `checkin_flow` and CONC (duplicate check-in) |
+| 25.6 | API `exposure`; PROP `list_exposure_properties` |
+| 25.7 | API `token_misuse` |
+| 25.8 | API `paid_never_confirmed`; DB constraints |
+| 25.9 | API `audit` |
+| 25.10 | The frontend test files named in Requirements 21 to 23 |
+| 25.11 | E2E |
+| 25.12 | PROP `states_properties`, `roundtrip_properties`, `registration_gating_properties`, `no_oversell_properties`, `capacity_state_machine`, `token_format_properties`, `token_hash_properties`, `attendance_counts_properties` and the other `property/test_events_*` files |
+| 25.13, 25.14 | `db_guard.py` and `unit/test_db_guard.py` (unchanged); verified by the full run with `JORO_TEST_DATABASE_URL` set |
+| 25.15 | Route-table test (updated, no assertion weakened) and the Stage 1 to 5 suites |
+
+Test counts are recorded in `docs/reviews/06-events-registration-attendance-REVIEW.md` (task 19.1), not here. The Playwright flow is written. It runs only in the integration run (real Backend and test database) and is skipped in the default run. Whether it ran is recorded in the review.

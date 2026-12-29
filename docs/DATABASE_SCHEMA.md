@@ -1,6 +1,6 @@
 # Database Schema (design)
 
-Status: design, partly delivered. Migration `20250101000100_profiles_auth.sql` delivered `profiles`. Migration `20250101000200_organizations_tenancy.sql` delivered `organization_categories`, `organizations`, `organization_memberships`, `audit_logs`, the helpers, and the public view (section 7). Migrations are SQL files in `supabase/migrations` (ADR-003, APPROVED as P-1). Terms follow `GLOSSARY.md`.
+Status: design, partly delivered. Migration `20250101000100_profiles_auth.sql` delivered `profiles`. Migration `20250101000200_organizations_tenancy.sql` delivered `organization_categories`, `organizations`, `organization_memberships`, `audit_logs`, the helpers, and the public view (section 7). Migration `20250101000400_events_registration_attendance.sql` delivered `events`, `event_ticket_types`, `event_registrations`, and `event_checkins` (section 9). Migrations are SQL files in `supabase/migrations` (ADR-003, APPROVED as P-1). Terms follow `GLOSSARY.md`.
 
 Scope: exactly 21 tables. Related: `ARCHITECTURE.md`, `RBAC_MATRIX.md`, `STORAGE_SECURITY.md`.
 
@@ -530,3 +530,129 @@ All functions are in schema `app` (plus `audit.append_internal`), with a fixed `
 **Escalation rule.** Granting, revoking, creating, editing, or deleting roles, and acting on a member with `suspend`, `reinstate`, or `remove`, requires the caller to be the owner or to hold every permission involved (`app.caller_can_grant`). Otherwise the function raises `escalation_not_allowed`.
 
 **Error vocabulary.** Functions raise SQLSTATE `P0001` with a stable message (`not_found`, `invalid_transition`, `self_change_not_allowed`, `owner_protected`, `role_locked`, `role_in_use`, `role_name_taken`, `role_limit_reached`, `invitation_exists`, `invitation_limit_reached`, `escalation_not_allowed`, `membership_not_active`, `owner_cannot_hold_roles`, `organization_not_operational`, `application_pending`, `already_member`, `membership_suspended`, `membership_removed`). Permission and identity failures use `42501` (`forbidden`, `email_not_verified`). The backend maps these messages to HTTP responses.
+
+## 9. Delivered by `06-events-registration-attendance`
+
+Migration `supabase/migrations/20250101000400_events_registration_attendance.sql`. Where this section differs from the design text in 4.10 to 4.13, this section describes the delivered schema. The file begins with a manual ROLLBACK NOTE block and does not edit earlier migrations.
+
+### 9.1 Summary
+
+New tables: `events`, `event_ticket_types`, `event_registrations`, `event_checkins`. RLS is enabled and forced on all four. `PUBLIC`, `anon`, `authenticated`, and `app_authenticated` have no INSERT, UPDATE, DELETE, or TRUNCATE privilege. `app_authenticated` has SELECT only. Every write goes through the functions in 9.6. The migration sets `permissions.is_enforced = true` for `events.manage`, `events.publish`, `registrations.view`, `attendance.scan`, `attendance.view`, and `attendance.reverse`. It inserts and deletes no permission row.
+
+Every table carries `organization_id`. Child tables use composite foreign keys `(organization_id, parent_id)` with `ON DELETE RESTRICT`, so a child cannot point at another organization's parent. Each table has `UNIQUE (organization_id, id)` as the FK target.
+
+### 9.2 Tables and constraints
+
+**`events`**
+
+- Columns: `title`, `description` (default empty), `format` (`physical`, `online`, `hybrid`), `visibility` (`public`, `members_only`, default `public`), `cost_designation` (`free`, `paid`), `starts_at`, `ends_at`, `registration_opens_at`, `registration_closes_at`, `location`, `online_url`, `status`, `published_at`, `cancelled_at`, `completed_at`, `archived_at`, `cancel_reason`, `created_by`, `created_at`, `updated_at`.
+- Stored `status`: `draft`, `published`, `cancelled`, `completed`, `archived`. Derived states (registration open, ongoing, ended, sold out) are computed at read time from timestamps and counts. No column stores them.
+- CHECKs: title 3 to 120 characters after trim, description at most 5000, `ends_at > starts_at`, `registration_closes_at > registration_opens_at` and `<= ends_at`, location at most 200, `online_url` at most 2048 and starting with `https://`, `cancel_reason` 3 to 500 characters after trim. `events_publish_fields_chk`: a published or later event has a location unless `online`, and an `online_url` unless `physical`. `events_status_ts_chk`: each non-draft status has its timestamp, and `cancelled` also has a reason.
+- Indexes: `(organization_id, status, starts_at DESC, id)`. Partial `(starts_at) WHERE status = 'published' AND visibility = 'public'`.
+
+**`event_ticket_types`**
+
+- Columns: `name`, `price_minor bigint`, `currency char(3)`, `capacity integer`, `sales_open_at`, `sales_close_at`, `is_active`, timestamps.
+- CHECKs: name 2 to 60 characters, `price_minor >= 0`, currency `^[A-Z]{3}$`, `capacity >= 1`, `sales_close_at > sales_open_at`.
+- Indexes: unique `(event_id, lower(btrim(name)))`. `(organization_id, event_id)`.
+
+**`event_registrations`** (an Event Registration)
+
+- Columns: `ticket_type_id`, `user_id` (to `profiles`), `status`, `price_minor_snapshot`, `currency`, `ticket_token_hash char(64)`, `ticket_version`, `ticket_issued_at`, `created_at`, `updated_at`, `cancelled_at`, `cancelled_by`.
+- Status: `pending_payment`, `confirmed`, `cancelled`, `rejected`.
+- CHECKs: price snapshot `>= 0`, hash is 64 lowercase hex characters, `ticket_version >= 0`, a hash exists only when `status = 'confirmed'`, `cancelled_at` and `cancelled_by` are both set or both null, and set exactly when `status = 'cancelled'`.
+- Indexes: partial unique `(event_id, user_id) WHERE status IN ('pending_payment','confirmed')`. Partial unique `(ticket_token_hash) WHERE ticket_token_hash IS NOT NULL`. `(organization_id, event_id, status, created_at, id)`. `(user_id, created_at DESC, id)`. Partial `(ticket_type_id)` on active statuses.
+
+**`event_checkins`**
+
+- Columns: `registration_id`, `method` (`qr`, `manual`), `checked_in_by`, `checked_in_at`, `reversed_at`, `reversed_by`, `reversal_reason`.
+- CHECKs: the three reversal columns are all set or all null. The reason is 3 to 500 characters after trim.
+- Indexes: partial unique `(registration_id) WHERE reversed_at IS NULL` (one active check-in per registration). `(organization_id, event_id, checked_in_at DESC)`.
+- A reversed row stays. A later check-in inserts a new row.
+
+### 9.3 Triggers
+
+All trigger functions are in schema `app`, have no grant to an API role, and raise SQLSTATE `23514` unless noted. The message is the error code. Functions that read other tables are `SECURITY DEFINER` so forced RLS does not hide rows from them.
+
+| Table | Trigger | Rule |
+|---|---|---|
+| `events` | `events_transition_guard` | Allowed pairs: `draft` to `published` or `cancelled`. `published` to `cancelled` or `completed`. `completed` or `cancelled` to `archived`. Else `invalid_event_transition`. |
+| `events` | `events_lock_guard` | `organization_id` and `created_by` never change. Content is frozen in `completed`, `cancelled`, `archived` (`event_locked`). `format`, `visibility`, `cost_designation` are frozen while `published` (`event_field_locked`). |
+| `events` | `events_publish_guard` | Publishing needs at least one active ticket type (`no_ticket_type`). |
+| `events` | `events_no_delete`, `events_no_truncate` | Raise `delete_not_permitted`. Shared function `app.events_no_delete()`. |
+| `event_ticket_types` | `ticket_types_currency` | Currency is copied from the organization on insert. The client value is ignored. |
+| `event_ticket_types` | `ticket_types_price_guard` | Free event requires price 0 and paid event requires price above 0 (`ticket_price_invalid`). `sales_close_at <= events.ends_at` (`ticket_sales_window_invalid`). |
+| `event_ticket_types` | `ticket_types_registration_guard` | `organization_id` and `event_id` never change. After any registration exists in any status, `price_minor` and `currency` are fixed. `capacity` cannot drop below the active count. Error `ticket_type_locked`. |
+| `event_ticket_types` | `ticket_types_no_delete`, `ticket_types_no_truncate` | As above. |
+| `event_registrations` | `registrations_status_guard` | A paid registration (price snapshot above 0) is never `confirmed`, on insert or update, until a later stage replaces the trigger (`paid_registration_not_confirmable`). Allowed pairs: `pending_payment` to `confirmed`, `rejected`, `cancelled`. `confirmed` to `cancelled`. Else `invalid_registration_transition`. `organization_id`, `event_id`, `user_id` never change (`registration_field_locked`). |
+| `event_registrations` | `registrations_ticket_guard` | `ticket_token_hash`, `ticket_version`, and `ticket_issued_at` change only while the transaction-local setting `app.ticket_write` is `on`. Else SQLSTATE `42501`, `ticket_write_not_permitted`. |
+| `event_registrations` | `registrations_capacity_check` | Deferred constraint trigger. Locks the ticket type row, counts `pending_payment` plus `confirmed`, and raises `event_full` when the count exceeds capacity. A direct insert cannot oversell. |
+| `event_registrations` | `registrations_no_delete`, `registrations_no_truncate` | As above. |
+| `event_checkins` | `checkins_event_match` | The registration belongs to the stated event (`checkin_event_mismatch`) and is `confirmed` (`registration_not_confirmed`). |
+| `event_checkins` | `checkins_update_guard` | An UPDATE may set only the reversal columns, once (`checkin_already_reversed`, `checkin_field_locked`). |
+| `event_checkins` | `checkins_no_delete`, `checkins_no_truncate` | As above. |
+
+### 9.4 RLS policies
+
+All four policies are SELECT policies `TO app_authenticated`. There is no INSERT, UPDATE, or DELETE policy.
+
+| Table | Policy | Rows visible |
+|---|---|---|
+| `events` | `events_select` | Active members of the organization. Drafts only with `events.manage`. |
+| `event_ticket_types` | `event_ticket_types_select` | Ticket types of events visible under `events_select`. |
+| `event_registrations` | `event_registrations_select` | The registrant's own rows, or any row of the organization with `registrations.view`. |
+| `event_checkins` | `event_checkins_select` | Any row with `attendance.view` or `attendance.scan`, or the check-in of the caller's own registration. |
+
+A request without claims reads zero rows. Foreign-organization objects return 404 through the functions (9.6).
+
+### 9.5 Ticket credential
+
+The QR token is generated by the API (`secrets.token_urlsafe(32)`). Only its SHA-256 hex is stored in `event_registrations.ticket_token_hash`. The plain token is returned once and never stored, logged, or audited. A free registration is `confirmed` at once with `ticket_version = 1`. A paid registration is `pending_payment` with no hash and `ticket_version = 0`. Rotation replaces the hash and adds 1 to `ticket_version`. Cancellation clears the hash.
+
+### 9.6 Functions (`app.*`)
+
+All are `SECURITY DEFINER` with `SET search_path = ''`, EXECUTE granted to `app_authenticated` only. Lock order is event, ticket type, registration, check-in. Write functions read `clock_timestamp()` after their locks are held and write the audit row through `audit.append` in the same transaction. Writes check `app.require_operational(org)` first.
+
+| Function | Permission | Purpose |
+|---|---|---|
+| `create_event(org, patch, request_id)` | `events.manage` | Insert a `draft`. The registration window defaults to creation time through the event start. Unknown keys raise `invalid_input`. |
+| `update_event(org, event, patch, request_id)` | `events.manage` | Partial update. Rejects locked states, locked fields while published, a cost change that conflicts with ticket prices (`cost_designation_conflict`), and narrowing the time window while an active registration exists (`event_field_locked`). |
+| `transition_event(org, event, action, reason, request_id)` | `events.publish` for `publish`, else `events.manage` | `publish`, `cancel` (reason 3 to 500 characters), `complete` (only after `ends_at`, else `event_not_ended`), `archive`. Returns the new status. |
+| `create_ticket_type(org, event, patch, request_id)` | `events.manage` | Insert a ticket type. Name clash raises `ticket_type_name_taken`. |
+| `update_ticket_type(org, event, ticket_type, patch, request_id)` | `events.manage` | Partial update. |
+| `register_for_event(org, event, ticket_type, token_hash, request_id)` | Active member | Check order: event exists and is visible, event not `cancelled` (`event_cancelled`), event `published` (`event_not_open`), registration window (`registration_closed`), ticket type active and in its sales window (`ticket_type_unavailable`), no active registration (`already_registered`), capacity (`event_full`). Free: `confirmed` with hash. Paid: `pending_payment`, hash ignored. |
+| `cancel_registration(org, registration, request_id)` | Registrant, or `events.manage` | Sets `cancelled`, `cancelled_at`, `cancelled_by`, clears the hash. Rejects a registration with an active check-in (`registration_checked_in`). Other callers get `not_found`. |
+| `issue_ticket(org, registration, token_hash, request_id)` | Registrant | Rotate the ticket of a `confirmed` registration on a `published` event. Returns the new version. |
+| `record_check_in(org, event, token_hash, request_id)` | `attendance.scan` | QR check-in on a `published`, not ended event (`event_not_open_for_check_in`). Every unusable token gives `ticket_not_found`. A used token gives `ticket_already_used`. |
+| `record_manual_check_in(org, event, registration, request_id)` | `attendance.scan` | Manual check-in by registration ID. |
+| `reverse_check_in(org, checkin, reason, request_id)` | `attendance.reverse` | Set the reversal columns (reason 3 to 500 characters). |
+| `event_ticket_availability(org, event_ids)` | Active member | `is_full` flag per ticket type, no counts. |
+| `event_registration_counts(org, event_ids)` | `registrations.view` or `events.manage` | `confirmed` and `pending_payment` counts per ticket type. |
+| `list_event_registrations(org, event, status_filter, page_limit, cursor_ts, cursor_id)` | `registrations.view` | Display name, ticket type name, status. Existence is checked before the permission. No email, hash, or version. |
+| `event_attendance(org, event, page_limit, cursor_ts, cursor_id)` | `attendance.view` | Counts plus a page of `confirmed` registrations with check-in state. |
+| `my_registrations(page_limit, cursor_ts, cursor_id)` | Any user | The caller's registrations in `approved` organizations, newest first. |
+| `public_list_events(slug, page_limit, cursor_ts, cursor_id)` | None (empty claims allowed) | `published`, `public` events of an `approved` organization. |
+| `public_get_event(slug, event_ref)` | None | One such event. Every miss returns zero rows. |
+
+Read functions cap `page_limit` at 101 so the API can request one extra row to detect a next page. Cursors are `(timestamp, id)`. Public reads return a fixed field set: location only for `physical` and `hybrid`, ticket types with an `is_available` flag, and no `online_url`, counts, or organization identifiers.
+
+**Error vocabulary.** Functions raise SQLSTATE `P0001` with a stable message: `not_found`, `invalid_input`, `event_locked`, `event_field_locked`, `event_incomplete`, `no_ticket_type`, `invalid_event_transition`, `event_not_ended`, `cost_designation_conflict`, `ticket_sales_window_invalid`, `ticket_type_name_taken`, `event_cancelled`, `event_not_open`, `registration_closed`, `ticket_type_unavailable`, `already_registered`, `event_full`, `invalid_registration_transition`, `registration_checked_in`, `registration_not_confirmed`, `event_not_open_for_check_in`, `ticket_not_found`, `ticket_already_used`, `checkin_already_reversed`. Permission failures use `42501` (`forbidden`).
+
+### 9.7 Audit actions
+
+Metadata holds identifiers, `changed_fields`, `ticket_version`, `reason_length`, `from`, `to`, `status`, `method`, and `by_manager`. It never holds a token, hash, reason text, description, or email. A rejected request writes no row, because the transaction rolls back.
+
+| Action | Written by | Metadata |
+|---|---|---|
+| `event.created` | `create_event` | `event_id` |
+| `event.updated` | `update_event` | `event_id`, `changed_fields` |
+| `event.published`, `event.cancelled`, `event.completed`, `event.archived` | `transition_event` | `event_id`, `from`, `to`. `event.cancelled` adds `reason_length`. |
+| `ticket_type.created` | `create_ticket_type` | `event_id`, `ticket_type_id` |
+| `ticket_type.updated` | `update_ticket_type` | `event_id`, `ticket_type_id`, `changed_fields` |
+| `registration.created` | `register_for_event` | `registration_id`, `event_id`, `ticket_type_id`, `status` |
+| `registration.cancelled` | `cancel_registration` | `registration_id`, `event_id`, `from` (the status before cancellation, `pending_payment` or `confirmed`), `by_manager` |
+| `ticket.issued` | `register_for_event` (free, version 1), `issue_ticket` | `registration_id`, `event_id`, `ticket_version` |
+| `checkin.recorded` | `record_check_in`, `record_manual_check_in` | `checkin_id`, `event_id`, `registration_id`, `method` (`qr` or `manual`) |
+| `checkin.reversed` | `reverse_check_in` | `checkin_id`, `event_id`, `registration_id`, `reason_length` |
+
+Registration confirmation, rejection, and payment actions are not written by this migration. A paid registration stays `pending_payment` until a later payments stage.

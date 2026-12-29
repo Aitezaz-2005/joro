@@ -94,3 +94,32 @@ Test status (honest record):
 - When the database tests of this spec are written, they follow the same rules as section 4: with `JORO_TEST_DATABASE_URL` set, none may skip. Record the counts in `docs/reviews/05-membership-rbac-REVIEW.md` (task 11.1).
 
 Test data from the future matrix and concurrency tests will add memberships, invitations, and audit rows. Audit rows cannot be deleted, so rebuild the test database as described in section 6.
+
+## 8. Spec `06-events-registration-attendance` (migration `20250101000400_events_registration_attendance.sql`)
+
+`setup_test_db.py` and `supabase db reset` apply the new migration after the three earlier ones, in file order. A test database built before this migration must be rebuilt (`setup_test_db.py --recreate`) before any test of this spec runs. The migration adds four tables (`events`, `event_ticket_types`, `event_registrations`, `event_checkins`) with forced RLS, triggers, and `SECURITY DEFINER` functions in the `app` schema. It also sets `is_enforced = true` for the six event permission codes. The role requirements of section 3 apply (superuser or the Supabase `postgres` role).
+
+Rules for this spec's tests:
+
+- With `JORO_TEST_DATABASE_URL` set to a `127.0.0.1` URL, no test may skip. A skipped test is a failure. If the variable is unset or the host is not `127.0.0.1`, `db_guard.py` stops the run with an error.
+- The URL in these examples is a placeholder. Use your own local credentials and never write a real password into a document, a script, or a commit: `postgresql://<user>:<password>@127.0.0.1:<port>/<test_database_name>`.
+
+New database tests:
+
+| File | Covers |
+|---|---|
+| `backend/tests/db/test_events_migration.py` | Apply on an empty database and on a Stage 5 database, `check-migrations.py`, earlier migration files unchanged, rollback note, six `is_enforced` flips, permission row count unchanged |
+| `backend/tests/db/test_events_constraints.py` | Status pairs, windows, locked fields, ticket type rules, paid never `confirmed`, ticket column guard, duplicates, capacity trigger, check-in event match, reversal, DELETE and TRUNCATE rejected (direct SQL as the owner role) |
+| `backend/tests/db/test_events_rls.py` | `relrowsecurity` and `relforcerowsecurity`, no write privileges for `PUBLIC`, `anon`, `authenticated`, `app_authenticated`, SELECT policy results per persona, `EXECUTE` limits on `app.*` functions |
+
+New tests that also need the database:
+
+- `backend/tests/api/test_events_*.py` (RBAC matrix, cross-organization, CRUD, registration rules, cancel and mine, paid never confirmed, exposure, token misuse, check-in flow, audit), with the helper `backend/tests/api/events_support.py`.
+- `backend/tests/concurrency/test_events_concurrency.py` (last-place race, duplicate registration race, double scan, transition race).
+- `backend/tests/property/test_events_*` for P3 to P8 and P11 to P14 (round trip, invalid bodies, locked events, gating, no overselling, capacity state machine, rotation, counts, pagination, list secrecy).
+
+Tests with no database need: `backend/tests/property/test_events_states_properties.py`, `test_events_states_monotonic_properties.py`, `test_events_token_format_properties.py`, `test_events_token_hash_properties.py`, and `backend/tests/unit/test_events_cursor_rules_errors.py`.
+
+Playwright: `frontend/e2e/events-registration-attendance.spec.ts` needs the real Backend and a freshly created test database. It runs only in the integration run (`npm run test:e2e:integration`, section 5) and is skipped in the default `npm run test:e2e`. Only the Supabase Auth boundary is mocked. Use a fresh database, as in section 5.
+
+Test data from these tests adds events, registrations, check-ins, and append-only audit rows. Audit rows cannot be deleted, so rebuild the test database as described in section 6. Pass/fail/skip counts are recorded in `docs/reviews/06-events-registration-attendance-REVIEW.md` (task 19.1).

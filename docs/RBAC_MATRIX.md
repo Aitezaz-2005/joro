@@ -1,6 +1,6 @@
 # RBAC Matrix
 
-Status: implemented by spec `05-membership-rbac` (migration `20250101000300_membership_rbac.sql`, `backend/app/rbac`, `backend/app/api/{memberships,roles,invitations}.py`). The permission catalog is fixed at 21 codes. Terms follow `GLOSSARY.md`.
+Status: implemented by spec `05-membership-rbac` (migration `20250101000300_membership_rbac.sql`, `backend/app/rbac`, `backend/app/api/{memberships,roles,invitations}.py`). Spec `06-events-registration-attendance` (migration `20250101000400_events_registration_attendance.sql`, `backend/app/api/{events,registrations,attendance}.py`) enforces six more codes, listed in section 7.1. The permission catalog is fixed at 21 codes. Terms follow `GLOSSARY.md`.
 
 Related: `ARCHITECTURE.md` sections 5 to 7, `API_PLAN.md`, `DATABASE_SCHEMA.md`, `ORGANIZATION_STATUS_ACCESS.md`, `SECURITY_BASELINE.md`.
 
@@ -21,7 +21,7 @@ Permissions are read from the database on every request. Token claims named `rol
 
 ## 2. Permission catalog (21 permissions, closed)
 
-"Enforced now" is Yes when a backend route of spec 05 requires the code. No means the code is stored, assignable to roles, and shown in the UI with a "Not enforced yet" label, and no route checks it until a later spec adds the matching feature.
+"Enforced now" is Yes when a backend route of spec 05 or 06 requires the code. No means the code is stored, assignable to roles, and shown in the UI with a "Not enforced yet" label, and no route checks it until a later spec adds the matching feature.
 
 | Code | Area | Enforced now | Allows |
 |---|---|---|---|
@@ -30,13 +30,13 @@ Permissions are read from the database on every request. Token claims named `rol
 | `members.manage` | membership | Yes | Approve, reject, suspend, reinstate, remove memberships |
 | `team.invite` | team | Yes | Create, list, and revoke core-team invitations |
 | `roles.manage` | roles | Yes | Create, edit, delete roles. Assign and clear roles on members (subject to section 5) |
-| `events.manage` | events | No | Create and edit events and ticket types |
-| `events.publish` | events | No | Publish an event |
-| `registrations.view` | registrations | No | List registrations of the organization |
+| `events.manage` | events | Yes | Create and edit events and ticket types |
+| `events.publish` | events | Yes | Publish an event |
+| `registrations.view` | registrations | Yes | List registrations of the organization |
 | `payments.verify` | payments | No | View payment proofs, approve or reject |
-| `attendance.scan` | attendance | No | Scan tickets (check in) |
-| `attendance.view` | attendance | No | View attendance lists and counts |
-| `attendance.reverse` | attendance | No | Reverse a check-in |
+| `attendance.scan` | attendance | Yes | Scan tickets (check in) |
+| `attendance.view` | attendance | Yes | View attendance lists and counts |
+| `attendance.reverse` | attendance | Yes | Reverse a check-in |
 | `finance.view` | finance | No | View the cashbook, summary, categories, and approvals |
 | `finance.record` | finance | No | Create income and expense entries and categories |
 | `finance.approve_expense` | finance | No | Approve or reject an expense (not one's own) |
@@ -162,6 +162,36 @@ The organization ID always comes from the URL path. Every route below also requi
 
 The permission is also re-checked inside each mutating database function after the membership lock is taken, so a request queued behind another that removed the caller's permission fails.
 
+### 7.1 Route to permission map (spec 06)
+
+Source: `backend/tests/unit/test_org_route_table.py` and `backend/tests/api/test_events_rbac_matrix.py`. Access kinds: `permission` means a FastAPI permission dependency (checked before the body is parsed). `operational_member` means the route needs an active member of an approved organization, and the database function applies the rule in the Access column. Draft events return 404 to callers without `events.manage`.
+
+| Route | Access kind | Rule |
+|---|---|---|
+| `GET /organizations/{org}/events` | `operational_member` | Any active member. Drafts only with `events.manage` |
+| `GET /organizations/{org}/events/{event}` | `operational_member` | Same as the list |
+| `POST /organizations/{org}/events` | `permission` | `events.manage` |
+| `PATCH /organizations/{org}/events/{event}` | `permission` | `events.manage` |
+| `POST .../events/{event}/publish` | `permission` | `events.publish` (checked in the database function) |
+| `POST .../events/{event}/cancel` | `permission` | `events.manage` |
+| `POST .../events/{event}/complete` | `permission` | `events.manage` |
+| `POST .../events/{event}/archive` | `permission` | `events.manage` |
+| `POST .../events/{event}/ticket-types` | `permission` | `events.manage` |
+| `PATCH .../events/{event}/ticket-types/{id}` | `permission` | `events.manage` |
+| `POST .../events/{event}/registrations` | `operational_member` | No permission code. Active membership. Registers the caller only |
+| `GET .../events/{event}/registrations` | `operational_member` | `registrations.view`, checked in the database function after the event is found (unknown event is 404 before 403) |
+| `POST /organizations/{org}/registrations/{id}/cancel` | `operational_member` | The registrant, or a caller with `events.manage`. Anyone else gets 404 |
+| `POST /organizations/{org}/registrations/{id}/ticket` | `operational_member` | The registrant only. Not even the Owner can issue a ticket for another user |
+| `POST .../events/{event}/check-ins` | `permission` | `attendance.scan` (rate-limit class `scan`) |
+| `POST .../events/{event}/check-ins/manual` | `permission` | `attendance.scan` |
+| `GET .../events/{event}/attendance` | `operational_member` | `attendance.view`, checked in the database function after the event is found |
+| `POST /organizations/{org}/check-ins/{id}/reversal` | `permission` | `attendance.reverse`. `attendance.scan` alone gets 403. Returns 204 |
+| `GET /me/registrations` | `authenticated` | Own rows only. Organizations that are not `approved` are hidden |
+| `GET /public/organizations/{slug}/events` | `public` | Published `public` events of approved organizations |
+| `GET /public/organizations/{slug}/events/{event}` | `public` | Same, fixed field set, no `online_url` |
+
+The six codes enforced by spec 06 (flipped by `UPDATE public.permissions SET is_enforced = true`, no row added or removed): `events.manage`, `events.publish`, `registrations.view`, `attendance.scan`, `attendance.view`, `attendance.reverse`. `ENFORCED_CODES` in `backend/app/rbac/catalog.py` holds them with the spec 05 set.
+
 ## 8. Resolution outcomes
 
 | Situation | Result |
@@ -183,4 +213,4 @@ The exact status code per error code is defined in `backend/app/rbac/errors.py`.
 
 ## 9. Test matrix requirements
 
-For each enforced permission (`members.view`, `members.manage`, `team.invite`, `roles.manage`): one allow test (a role holding only that permission succeeds on its route) and one deny test (a member with all other permissions and not this one gets 403). For each organization-scoped route: a non-member test (404) and a foreign-object test (404). Codes marked "No" in the Enforced now column have no route to test until a later spec enforces them. The test files and their status are listed in `TRACEABILITY.md` and the review file. The database-backed tests need `JORO_TEST_DATABASE_URL` and are not claimed as run by this document.
+For each enforced permission (`members.view`, `members.manage`, `team.invite`, `roles.manage`): one allow test (a role holding only that permission succeeds on its route) and one deny test (a member with all other permissions and not this one gets 403). For each organization-scoped route: a non-member test (404) and a foreign-object test (404). Spec 06 repeats this for its six codes in `backend/tests/api/test_events_rbac_matrix.py`: per endpoint, no token is 401, non-member, pending, suspended, and Platform Administrator without membership are 404, a member without the code is 403, and one allowed persona succeeds. Check order is 401, 404, 403, 422. A scan-only role cannot reverse, and a view-only role cannot list registrations or scan. Codes marked "No" in the Enforced now column have no route to test until a later spec enforces them. The test files and their status are listed in `TRACEABILITY.md` and the review file. The database-backed tests need `JORO_TEST_DATABASE_URL` and are not claimed as run by this document.
