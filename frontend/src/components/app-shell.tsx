@@ -1,5 +1,7 @@
 import {
   Building2,
+  CalendarDays,
+  Ticket,
   ClipboardCheck,
   LayoutGrid,
   LogOut,
@@ -21,7 +23,7 @@ import { useMyOrganizations } from "@/lib/api/organizations";
 import { useRefetchAccessOnForbidden } from "@/lib/api/permissions";
 import { useSession } from "@/lib/auth/session-store";
 import { readStored, resolveCurrentOrganization } from "@/lib/org/current-organization";
-import { orgPath } from "@/lib/org/paths";
+import { eventsPath, MY_TICKETS_PATH, orgPath } from "@/lib/org/paths";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -79,6 +81,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...(currentId && currentApproved
       ? [{ to: orgPath(currentId, "members"), label: "Members", icon: Users }]
       : []),
+    ...(currentId && currentApproved
+      ? [{ to: eventsPath(currentId), label: "Events", icon: CalendarDays }]
+      : []),
+    { to: MY_TICKETS_PATH, label: "My tickets", icon: Ticket },
     { to: "/organizations", label: "My organizations", icon: Building2, end: true },
     ...(isPlatformAdmin
       ? [{ to: "/platform/organizations", label: "Review organizations", icon: ClipboardCheck }]

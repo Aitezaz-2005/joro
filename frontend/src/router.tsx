@@ -1,6 +1,14 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
 
+import { AppShell } from "@/components/app-shell";
 import { PublicOnly, RequireAuth } from "@/components/route-guard";
+import { EventAttendanceRoute } from "@/routes/event-attendance";
+import { EventDetailRoute } from "@/routes/event-detail";
+import { EventFormRoute } from "@/routes/event-form";
+import { EventRegistrationsRoute } from "@/routes/event-registrations";
+import { EventsRoute } from "@/routes/events";
+import { MyTicketsRoute } from "@/routes/my-tickets";
+import { PublicEventRoute } from "@/routes/public-event";
 import { ForgotPasswordRoute } from "@/routes/forgot-password";
 import { HomeRoute } from "@/routes/home";
 import { InvitationAcceptRoute } from "@/routes/invitation-accept";
@@ -34,10 +42,19 @@ export const routes: RouteObject[] = [
   },
   { path: "/reset-password", element: <ResetPasswordRoute /> },
   { path: "/verify-email", element: <VerifyEmailRoute /> },
+  { path: "/public/:slug/events/:eventId", element: <PublicEventRoute /> },
   {
     element: <RequireAuth />,
     children: [
       { path: "/profile", element: <ProfileRoute /> },
+      {
+        path: "/my-tickets",
+        element: (
+          <AppShell>
+            <MyTicketsRoute />
+          </AppShell>
+        ),
+      },
       { path: "/organizations", element: <OrganizationsRoute /> },
       { path: "/organizations/new", element: <OrganizationNewRoute /> },
       { path: "/organizations/join", element: <OrganizationJoinRoute /> },
@@ -46,6 +63,12 @@ export const routes: RouteObject[] = [
         element: <OrganizationLayoutRoute />,
         children: [
           { index: true, element: <OrganizationHomeRoute /> },
+          { path: "events", element: <EventsRoute /> },
+          { path: "events/new", element: <EventFormRoute /> },
+          { path: "events/:eventId", element: <EventDetailRoute /> },
+          { path: "events/:eventId/edit", element: <EventFormRoute /> },
+          { path: "events/:eventId/registrations", element: <EventRegistrationsRoute /> },
+          { path: "events/:eventId/attendance", element: <EventAttendanceRoute /> },
           {
             path: "members",
             element: <MembersLayoutRoute />,

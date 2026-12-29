@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 // organizations.ts and platform.ts belong to the organization-tenancy spec and use its routes.
 // members.ts, roles.ts, invitations.ts, permissions.ts, and public.ts belong to 05-membership-rbac.
+// events.ts belongs to 06-events-registration-attendance.
 const sources = import.meta.glob(
   [
     "./*.ts",
@@ -13,6 +14,7 @@ const sources = import.meta.glob(
     "!./invitations.ts",
     "!./permissions.ts",
     "!./public.ts",
+    "!./events.ts",
   ],
   {
     query: "?raw",

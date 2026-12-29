@@ -36,7 +36,7 @@ process.env.JORO_E2E_API_URL = API_URL;
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "organization-tenancy.spec.ts",
+  testMatch: ["organization-tenancy.spec.ts", "events-registration-attendance.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: 0,
