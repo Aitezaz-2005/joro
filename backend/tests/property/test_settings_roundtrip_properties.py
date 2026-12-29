@@ -70,6 +70,7 @@ def test_masked_dump_round_trips_non_secret_fields(
         "JWT_ALGORITHMS": ("ES256", "RS256"),
         "RATE_LIMIT_WRITE_PER_MINUTE": 10,
         "RATE_LIMIT_READ_PER_MINUTE": 120,
+        "RATE_LIMIT_SCAN_PER_MINUTE": 120,
     }
     assert database_url not in "".join(dump.values())
     assert settings.DATABASE_URL.get_secret_value() not in "".join(dump.values())

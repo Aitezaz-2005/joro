@@ -47,7 +47,28 @@ RBAC_PATHS = {
     "/api/v1/organizations/{organization_id}/invitations",
     "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/revoke",
 }
-API_PATHS = ME_PATHS | ORG_PATHS | RBAC_PATHS
+_ORG_ROOT = "/api/v1/organizations/{organization_id}"
+EVENT_PATHS = {
+    "/api/v1/me/registrations",
+    "/api/v1/public/organizations/{slug}/events",
+    "/api/v1/public/organizations/{slug}/events/{event_id}",
+    _ORG_ROOT + "/events",
+    _ORG_ROOT + "/events/{event_id}",
+    _ORG_ROOT + "/events/{event_id}/publish",
+    _ORG_ROOT + "/events/{event_id}/cancel",
+    _ORG_ROOT + "/events/{event_id}/complete",
+    _ORG_ROOT + "/events/{event_id}/archive",
+    _ORG_ROOT + "/events/{event_id}/ticket-types",
+    _ORG_ROOT + "/events/{event_id}/ticket-types/{ticket_type_id}",
+    _ORG_ROOT + "/events/{event_id}/registrations",
+    _ORG_ROOT + "/registrations/{registration_id}/cancel",
+    _ORG_ROOT + "/registrations/{registration_id}/ticket",
+    _ORG_ROOT + "/events/{event_id}/check-ins",
+    _ORG_ROOT + "/events/{event_id}/check-ins/manual",
+    _ORG_ROOT + "/events/{event_id}/attendance",
+    _ORG_ROOT + "/check-ins/{check_in_id}/reversal",
+}
+API_PATHS = ME_PATHS | ORG_PATHS | RBAC_PATHS | EVENT_PATHS
 DOC_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 ORIGIN = "http://localhost:5173"
 

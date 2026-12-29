@@ -70,6 +70,53 @@ def test_every_api_route_has_exactly_one_direct_access_kind() -> None:
         assert kinds[0] in KINDS
 
 
+_ORG = "/api/v1/organizations/{organization_id}"
+_EV = _ORG + "/events/{event_id}"
+# Spec 06-events-registration-attendance, task 7.5: (method, path) -> access kind.
+# Registration and attendance-summary routes use operational_member and check the
+# permission inside the database function. The reversal route returns 204 (the design
+# said 200; the implemented status is 204).
+_EVENT_ROUTES: dict[tuple[str, str], str] = {
+    ("GET", _ORG + "/events"): "operational_member",
+    ("POST", _ORG + "/events"): "permission",
+    ("GET", _EV): "operational_member",
+    ("PATCH", _EV): "permission",
+    ("POST", _EV + "/publish"): "permission",
+    ("POST", _EV + "/cancel"): "permission",
+    ("POST", _EV + "/complete"): "permission",
+    ("POST", _EV + "/archive"): "permission",
+    ("POST", _EV + "/ticket-types"): "permission",
+    ("PATCH", _EV + "/ticket-types/{ticket_type_id}"): "permission",
+    ("POST", _EV + "/registrations"): "operational_member",
+    ("GET", _EV + "/registrations"): "operational_member",
+    ("POST", _ORG + "/registrations/{registration_id}/cancel"): "operational_member",
+    ("POST", _ORG + "/registrations/{registration_id}/ticket"): "operational_member",
+    ("POST", _EV + "/check-ins"): "permission",
+    ("POST", _EV + "/check-ins/manual"): "permission",
+    ("GET", _EV + "/attendance"): "operational_member",
+    ("POST", _ORG + "/check-ins/{check_in_id}/reversal"): "permission",
+    ("GET", "/api/v1/me/registrations"): "authenticated",
+    ("GET", "/api/v1/public/organizations/{slug}/events"): "public",
+    ("GET", "/api/v1/public/organizations/{slug}/events/{event_id}"): "public",
+}
+
+
+def test_event_routes_are_wired_with_exactly_one_listed_access_kind() -> None:
+    actual: dict[tuple[str, str], list[str]] = {}
+    for route in _routes():
+        for method in route.methods:
+            if (method, route.path) in _EVENT_ROUTES:
+                actual[(method, route.path)] = _direct_kinds(route)
+    assert set(actual) == set(_EVENT_ROUTES), set(_EVENT_ROUTES) ^ set(actual)
+    for key, kinds in actual.items():
+        assert kinds == [_EVENT_ROUTES[key]], (key, kinds)
+
+
+def test_reversal_route_returns_204() -> None:
+    route = next(r for r in _routes() if r.path.endswith("/check-ins/{check_in_id}/reversal"))
+    assert route.status_code == 204
+
+
 def test_routes_outside_the_api_prefix_are_the_listed_public_ones() -> None:
     for route in _routes():
         if not route.path.startswith("/api/v1"):
@@ -82,6 +129,8 @@ def test_public_prefix_is_listed_and_public_routes_are_marked_public() -> None:
     assert {r.path for r in public} == {
         "/api/v1/public/organizations",
         "/api/v1/public/organizations/{slug}",
+        "/api/v1/public/organizations/{slug}/events",
+        "/api/v1/public/organizations/{slug}/events/{event_id}",
     }
     assert all(_direct_kinds(r) == ["public"] for r in public)
     # No other route is public.

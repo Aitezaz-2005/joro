@@ -82,11 +82,12 @@ async def get_identity(
 
 def rate_limit(
     name: str,
-    kind: Literal["read", "write"] = "write",
+    kind: Literal["read", "write", "scan"] = "write",
 ) -> Callable[..., Awaitable[None]]:
     """Build a dependency that counts one hit for ``name`` and rejects over the limit.
 
-    ``kind`` selects ``RATE_LIMIT_READ_PER_MINUTE`` or ``RATE_LIMIT_WRITE_PER_MINUTE``.
+    ``kind`` selects ``RATE_LIMIT_READ_PER_MINUTE``, ``RATE_LIMIT_WRITE_PER_MINUTE`` or
+    ``RATE_LIMIT_SCAN_PER_MINUTE``.
     """
 
     async def _dependency(
@@ -94,11 +95,11 @@ def rate_limit(
         claims: Annotated[TokenClaims, Depends(get_identity)],
     ) -> None:
         settings = request.app.state.settings
-        limit: int = (
-            settings.RATE_LIMIT_READ_PER_MINUTE
-            if kind == "read"
-            else settings.RATE_LIMIT_WRITE_PER_MINUTE
-        )
+        limit: int = {
+            "read": settings.RATE_LIMIT_READ_PER_MINUTE,
+            "write": settings.RATE_LIMIT_WRITE_PER_MINUTE,
+            "scan": settings.RATE_LIMIT_SCAN_PER_MINUTE,
+        }[kind]
         try:
             count, window_start, store_now = await request.app.state.counter_store.hit(
                 claims.user_id, name, datetime.now(UTC)
@@ -169,6 +170,7 @@ async def public_route() -> None:
 def parsed_body[ModelT: BaseModel](
     model: type[ModelT],
     after: Callable[..., Any] = authenticated,
+    max_bytes: int = MAX_BODY_BYTES,
 ) -> Callable[..., Awaitable[ModelT]]:
     """Build a dependency that reads and validates the JSON body.
 
@@ -182,10 +184,10 @@ def parsed_body[ModelT: BaseModel](
         _ctx: Annotated[Any, Depends(after)],
     ) -> ModelT:
         declared = request.headers.get("content-length")
-        if declared is not None and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        if declared is not None and declared.isdigit() and int(declared) > max_bytes:
             raise AppError(413, "payload_too_large", "Payload too large.")
         raw = await request.body()
-        if len(raw) > MAX_BODY_BYTES:
+        if len(raw) > max_bytes:
             raise AppError(413, "payload_too_large", "Payload too large.")
         try:
             data = json.loads(raw)

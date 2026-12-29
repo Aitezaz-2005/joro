@@ -25,6 +25,7 @@ _SETTING_NAMES = (
     "SUPABASE_JWT_SECRET",
     "RATE_LIMIT_WRITE_PER_MINUTE",
     "RATE_LIMIT_READ_PER_MINUTE",
+    "RATE_LIMIT_SCAN_PER_MINUTE",
 )
 
 # Fixed reasons keyed by error type. Input values are never used in messages.
@@ -123,6 +124,7 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: SecretStr | None = Field(default=None, validate_default=True)
     RATE_LIMIT_WRITE_PER_MINUTE: int = Field(default=10, ge=1)
     RATE_LIMIT_READ_PER_MINUTE: int = Field(default=120, ge=1)
+    RATE_LIMIT_SCAN_PER_MINUTE: int = Field(default=120, ge=1)
 
     @field_validator("SUPABASE_URL")
     @classmethod
@@ -235,6 +237,7 @@ def masked_dump(settings: Settings) -> dict[str, str]:
         "SUPABASE_JWT_SECRET": MASK,
         "RATE_LIMIT_WRITE_PER_MINUTE": str(settings.RATE_LIMIT_WRITE_PER_MINUTE),
         "RATE_LIMIT_READ_PER_MINUTE": str(settings.RATE_LIMIT_READ_PER_MINUTE),
+        "RATE_LIMIT_SCAN_PER_MINUTE": str(settings.RATE_LIMIT_SCAN_PER_MINUTE),
     }
 
 
@@ -252,7 +255,11 @@ def parse_masked(data: Mapping[str, str]) -> dict[str, object]:
             result[key] = parse_origins(value)
         elif key == "JWT_ALGORITHMS":
             result[key] = tuple(value.split(","))
-        elif key in ("RATE_LIMIT_WRITE_PER_MINUTE", "RATE_LIMIT_READ_PER_MINUTE"):
+        elif key in (
+            "RATE_LIMIT_WRITE_PER_MINUTE",
+            "RATE_LIMIT_READ_PER_MINUTE",
+            "RATE_LIMIT_SCAN_PER_MINUTE",
+        ):
             result[key] = int(value)
         else:
             result[key] = value

@@ -64,7 +64,18 @@ PERMISSION_CODES: Final[Mapping[str, str]] = MappingProxyType(
 
 # Codes enforced by backend routes in this stage. The rest are stored and shown only.
 ENFORCED_CODES: Final[frozenset[str]] = frozenset(
-    {"members.view", "members.manage", "team.invite", "roles.manage"}
+    {
+        "members.view",
+        "members.manage",
+        "team.invite",
+        "roles.manage",
+        "events.manage",
+        "events.publish",
+        "registrations.view",
+        "attendance.scan",
+        "attendance.view",
+        "attendance.reverse",
+    }
 )
 
 _ALL: Final[frozenset[str]] = frozenset(PERMISSION_CODES)

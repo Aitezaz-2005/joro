@@ -1127,7 +1127,7 @@ BEGIN
   PERFORM audit.append('registration.cancelled', org, 'registration', registration, 'user',
             request_id,
             jsonb_build_object('registration_id', registration, 'event_id', reg.event_id,
-                               'by_manager', reg.user_id <> caller));
+                               'from', reg.status, 'by_manager', reg.user_id <> caller));
 END
 $$;
 

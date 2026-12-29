@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.api.attendance import router as attendance_router
+from app.api.events import router as events_router
 from app.api.health import router as health_router
 from app.api.invitations import router as invitations_router
 from app.api.me import router as me_router
@@ -16,6 +18,7 @@ from app.api.memberships import router as memberships_router
 from app.api.organizations import router as organizations_router
 from app.api.platform import router as platform_router
 from app.api.public import router as public_router
+from app.api.registrations import router as registrations_router
 from app.api.roles import router as roles_router
 from app.auth.verifier import JwksCache, TokenVerifier, fetch_jwks, jwks_url
 from app.core.cors import add_cors
@@ -87,6 +90,9 @@ def create_app(
     app.include_router(roles_router, prefix="/api/v1")
     app.include_router(invitations_router, prefix="/api/v1")
     app.include_router(platform_router, prefix="/api/v1")
+    app.include_router(events_router, prefix="/api/v1")
+    app.include_router(registrations_router, prefix="/api/v1")
+    app.include_router(attendance_router, prefix="/api/v1")
     app.include_router(public_router, prefix="/api/v1")
 
     # Last added is outermost: AccessLog (inner), RequestId, CORS (outer).

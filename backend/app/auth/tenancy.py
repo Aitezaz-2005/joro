@@ -25,9 +25,15 @@ from app.rbac.catalog import PermissionCode
 from app.rbac.repository import RbacRepository
 
 __all__ = [
+    "ATTENDANCE_REVERSE",
+    "ATTENDANCE_SCAN",
+    "ATTENDANCE_VIEW",
+    "EVENTS_MANAGE",
+    "EVENTS_PUBLISH",
     "MEMBERS_MANAGE",
     "MEMBERS_VIEW",
     "PERMISSION_ATTR",
+    "REGISTRATIONS_VIEW",
     "ROLES_MANAGE",
     "TEAM_INVITE",
     "OrganizationContext",
@@ -156,3 +162,9 @@ MEMBERS_VIEW = require_permission("members.view")
 MEMBERS_MANAGE = require_permission("members.manage")
 TEAM_INVITE = require_permission("team.invite")
 ROLES_MANAGE = require_permission("roles.manage")
+EVENTS_MANAGE = require_permission("events.manage")
+EVENTS_PUBLISH = require_permission("events.publish")
+REGISTRATIONS_VIEW = require_permission("registrations.view")
+ATTENDANCE_SCAN = require_permission("attendance.scan")
+ATTENDANCE_VIEW = require_permission("attendance.view")
+ATTENDANCE_REVERSE = require_permission("attendance.reverse")

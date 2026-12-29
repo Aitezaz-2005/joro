@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import (
@@ -20,6 +20,9 @@ from app.auth.dependencies import (
     rate_limit,
 )
 from app.auth.models import AuthContext, ProfileRow
+from app.events import schemas as event_schemas
+from app.events.cursor import MAX_CURSOR_LENGTH
+from app.events.service import DEFAULT_PAGE_LIMIT, RegistrationService
 from app.profiles.schemas import (
     EmptyBody,
     ProfileModel,
@@ -53,6 +56,17 @@ async def get_me(
     ctx: _Ctx,
 ) -> ProfileModel:
     return _to_model(ctx.profile, ctx.identity.email)
+
+
+@router.get("/registrations")
+async def list_my_registrations(
+    _limit: Annotated[None, Depends(rate_limit("me.registrations", "read"))],
+    _ctx: _Ctx,
+    session: _Session,
+    limit: Annotated[int, Query(ge=1, le=event_schemas.MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
+    cursor: Annotated[str | None, Query(max_length=MAX_CURSOR_LENGTH)] = None,
+) -> event_schemas.Page[event_schemas.MyRegistrationModel]:
+    return await RegistrationService().my_registrations(session, limit=limit, cursor=cursor)
 
 
 @router.patch("", openapi_extra=_body_schema(ProfileUpdate))
