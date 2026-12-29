@@ -1,0 +1,206 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Prepare the branch, test database and baseline": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551263728
+      },
+      {
+        "executionId": "dca37d8d-e5f7-489a-9769-3b838fb74f11",
+        "chatSessionId": "sess_a73b13a4-0d90-4725-84e0-c59e3c58d279",
+        "timestamp": 1798551534404
+      }
+    ],
+    "2. Write migration part A: tables, constraints, triggers, RLS and seeds": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551266607
+      }
+    ],
+    "3. Write migration part B: finance functions": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551270560
+      }
+    ],
+    "4. Write migration part C: payment and file functions": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551273180
+      }
+    ],
+    "5. Add pure modules with property tests": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551273719
+      }
+    ],
+    "6. Build the storage service and adapters": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551274044
+      }
+    ],
+    "7. Add permission dependencies and catalog sync": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551274355
+      }
+    ],
+    "8. Build the finance backend layer": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551277123
+      }
+    ],
+    "9. Add income, expense, approval and payment routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551277489
+      }
+    ],
+    "10. Add adjustment, listing, summary and export routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551278021
+      }
+    ],
+    "11. Add receipt upload and receipt access routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551278353
+      }
+    ],
+    "12. Build the payments backend layer": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551278753
+      }
+    ],
+    "13. Add payment settings, intent and proof routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551281519
+      }
+    ],
+    "14. Add verification, rejection, refund and proof access routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551281858
+      }
+    ],
+    "15. Add concurrency and stateful property tests": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551282483
+      }
+    ],
+    "16. Checkpoint: full backend suite": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551283371
+      }
+    ],
+    "17. Add frontend API clients and money helpers": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551283704
+      }
+    ],
+    "18. Add navigation gating and routes": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551284067
+      }
+    ],
+    "19. Build finance overview and transactions list": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551286330
+      }
+    ],
+    "20. Build add income and submit expense forms": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551288818
+      }
+    ],
+    "21. Build expense approvals and the adjustment dialog": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551289229
+      }
+    ],
+    "22. Build payment instructions and the Complete payment screen": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551289490
+      }
+    ],
+    "23. Build the Payments to verify screen": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551289955
+      }
+    ],
+    "24. Checkpoint: full frontend suite": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551290233
+      }
+    ],
+    "25. Add the Playwright end-to-end flow": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551290885
+      }
+    ],
+    "26. Update documents": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551291472
+      }
+    ],
+    "27. Run final validation and write the review": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551291913
+      }
+    ],
+    "28. Commit in logical commits and open a pull request": [
+      {
+        "executionId": "771dd8f2-5cb4-46de-8238-4e31a9476572",
+        "chatSessionId": "sess_8bd695d3-713b-42b1-9f4b-4bc7d013cef0",
+        "timestamp": 1798551292173
+      }
+    ]
+  }
+}
