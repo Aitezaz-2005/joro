@@ -35,3 +35,11 @@ What version 1 does not do yet, on purpose or for lack of time. Each item names 
 | Limitation | Effect | Where |
 |---|---|---|
 | Free events only. | A paid event shows "Payment is arranged with the organizer" and creates no registration and no ticket. | `app.register_guest`, `frontend/src/lib/data/demo-source.ts` (`PAID_EVENT_MESSAGE`) |
+## Deployment
+| Limitation | Effect | Where |
+|---|---|---|
+| Email confirmation needs real email delivery. | The built-in Supabase mailer sends only a few emails per hour, so signup confirmation and password reset fail for most users. Option (a), custom SMTP (Resend or Brevo free tier), keeps confirmation on and needs a verified sender, and free tiers cap daily volume. Option (b), turning "Confirm email" off for a demo, removes the mailbox step but lets anyone sign up with an address they do not own, and password reset still needs email. Use (b) only for a short demo with synthetic data. | docs/DEPLOYMENT.md section 4 |
+| The free Render plan sleeps when idle. | The first request after 15 minutes idle takes about a minute. The smoke test and the browser may time out once. | ender.yaml |
+| The free Render plan has no pre-deploy step. | Migrations are applied by hand with the Supabase CLI or the SQL Editor, not on deploy. | docs/DEPLOYMENT.md section 3 |
+| Rate-limit counters live in process memory for public routes. | A restart or a sleep resets them. Client IP comes from X-Forwarded-For, trusted from any peer, which is only safe because Render is the sole entry point. | pp/api/public.py, ender.yaml start command |
+| scripts/seed_demo.py was not run against a database in this session. | Its SQL follows the migration constraints but needs a first run on a disposable database before use on the demo project. | ackend/scripts/seed_demo.py |
