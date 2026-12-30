@@ -3,6 +3,10 @@
   command = "npm run build"
   publish = "dist"
 
+# Matches .nvmrc and the engines field in frontend/package.json (Node >= 24).
+[build.environment]
+  NODE_VERSION = "24"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
