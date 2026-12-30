@@ -6,7 +6,12 @@ import { PublicLayout } from "@/components/public-layout";
 import { EmptyState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/events/time";
-import { loadTickets, removeTicket, type DeviceTicket } from "@/lib/tickets/device-tickets";
+import {
+  loadTickets,
+  removeTicket,
+  ticketLink,
+  type DeviceTicket,
+} from "@/lib/tickets/device-tickets";
 
 /** Tickets saved on this device only. Nothing is read from the server. */
 export function MyTicketsRoute() {
@@ -54,7 +59,7 @@ export function MyTicketsRoute() {
                 <div className="flex flex-wrap gap-2">
                   <Button asChild className="min-h-10 flex-1 sm:flex-none">
                     <Link
-                      to={`/tickets/${encodeURIComponent(ticket.token)}`}
+                      to={ticketLink(ticket.token)}
                       aria-label={`Show ticket for ${ticket.eventTitle}`}
                     >
                       Show ticket

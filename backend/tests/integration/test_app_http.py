@@ -68,7 +68,16 @@ EVENT_PATHS = {
     _ORG_ROOT + "/events/{event_id}/attendance",
     _ORG_ROOT + "/check-ins/{check_in_id}/reversal",
 }
-API_PATHS = ME_PATHS | ORG_PATHS | RBAC_PATHS | EVENT_PATHS
+# Spec 09-core-flow-live.
+CORE_FLOW_PATHS = {
+    "/api/v1/public/events",
+    "/api/v1/public/organizations/{slug}/events/{event_id}/registrations",
+    "/api/v1/public/registrations/{registration_id}/cancel",
+    "/api/v1/public/tickets/lookup",
+    _ORG_ROOT + "/dashboard",
+    _ORG_ROOT + "/events/{event_id}/registrations/export",
+}
+API_PATHS = ME_PATHS | ORG_PATHS | RBAC_PATHS | EVENT_PATHS | CORE_FLOW_PATHS
 DOC_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 ORIGIN = "http://localhost:5173"
 

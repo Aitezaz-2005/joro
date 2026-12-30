@@ -429,8 +429,13 @@ class RegistrationService:
         status: str | None = None,
         limit: int = DEFAULT_PAGE_LIMIT,
         cursor: str | None = None,
+        q: str | None = None,
     ) -> schemas.Page[schemas.ParticipantModel]:
-        """Participants with display names only. Needs ``registrations.view`` (database check)."""
+        """Participants with display names only. Needs ``registrations.view`` (database check).
+
+        ``q`` is a case-insensitive name search (spec 09). The cursor stays valid within one
+        search because the order is unchanged.
+        """
         if status is not None and status not in REGISTRATION_STATUSES:
             raise AppError(422, "invalid_input", "The request is not valid.")
         decoded = _decode(cursor)
@@ -442,6 +447,7 @@ class RegistrationService:
             status=status,
             limit=limit + 1,
             cursor=decoded,
+            q=(q or "").strip() or None,
         )
         has_more = len(rows) > limit
         rows = rows[:limit]

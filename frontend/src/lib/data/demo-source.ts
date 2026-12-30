@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { publicEventSchema, type PublicEvent } from "@/lib/api/events";
+import { lookupTicket, registerGuestForEvent, type PublicTicket } from "@/lib/api/guest";
 import type { ExploreEvent } from "@/lib/events/explore-filter";
 import { loadTickets, type DeviceTicket } from "@/lib/tickets/device-tickets";
 
@@ -40,6 +42,9 @@ export function useExploreEvents() {
 
 /* ------------------------------ Event page ------------------------------ */
 
+export const PAID_EVENT_MESSAGE =
+  "This is a paid event. Payment is arranged with the organizer, so tickets are not issued here.";
+
 export type EventPageModel = {
   id: string;
   slug: string;
@@ -70,6 +75,9 @@ export function fromPublicEvent(slug: string, event: PublicEvent): EventPageMode
   } else if (!event.ticket_types.some((ticket) => ticket.is_available)) {
     status = "full";
     reason = "This event is full.";
+  } else if (event.cost_designation === "paid") {
+    // Version 1 is free events only. No ticket is created for a paid event.
+    reason = PAID_EVENT_MESSAGE;
   }
   return {
     id: event.id,
@@ -149,23 +157,84 @@ export const guestRegistrationSchema = z.object({
 });
 export type GuestRegistrationInput = z.infer<typeof guestRegistrationSchema>;
 
+/**
+ * Registers a guest. A real event goes to the API (name and email only). A demo event
+ * (shown only while the demo flag is on) stays in the demo layer.
+ */
 export async function registerGuest(
-  slug: string,
-  eventId: string,
+  event: EventPageModel,
   input: GuestRegistrationInput,
 ): Promise<DeviceTicket> {
-  return (await loadDemo()).registerGuest({ slug, eventId, ...input });
+  if (event.isDemo) {
+    return (await loadDemo()).registerGuest({ slug: event.slug, eventId: event.id, ...input });
+  }
+  const created = await registerGuestForEvent(event.slug, event.id, input);
+  return {
+    token: created.ticket_token,
+    registrationId: created.registration_id,
+    eventId: event.id,
+    eventTitle: event.title,
+    startsAt: event.startsAt,
+    holderName: input.name.trim(),
+    savedAt: new Date().toISOString(),
+  };
 }
 
-/** A ticket by link token: this device first, then the demo layer. Null means not found. */
+export type TicketView = {
+  ticket: DeviceTicket;
+  isDemo: boolean;
+  /** Event details from the server, when the server answered. */
+  live: PublicTicket | null;
+  /** True when the server could not be reached and the copy saved on this device is shown. */
+  offline: boolean;
+};
+
+/**
+ * A ticket by link token. The server first (it knows if the ticket was cancelled). When the
+ * server cannot be reached, the copy saved on this device. Then the demo layer when the flag
+ * is on. Null means not found.
+ */
 export async function findTicketByToken(
   token: string,
-): Promise<{ ticket: DeviceTicket; isDemo: boolean } | null> {
-  const local = loadTickets().find((ticket) => ticket.token === token);
-  if (local) return { ticket: local, isDemo: false };
+  signal?: AbortSignal,
+): Promise<TicketView | null> {
+  const local = loadTickets().find((ticket) => ticket.token === token) ?? null;
+  let live: PublicTicket | null = null;
+  try {
+    live = await lookupTicket(token, signal);
+  } catch (error) {
+    if (local) return { ticket: local, isDemo: false, live: null, offline: true };
+    // Nothing on this device: only a demo ticket can still be shown.
+    let demo: DeviceTicket | null = null;
+    try {
+      demo = (await loadDemo()).findTicket(token);
+    } catch {
+      demo = null;
+    }
+    if (demo) return { ticket: demo, isDemo: true, live: null, offline: false };
+    throw error instanceof ApiError
+      ? error
+      : new ApiError({ status: 0, code: "network_error", message: "Network request failed." });
+  }
+  if (live) {
+    return {
+      ticket: {
+        token,
+        registrationId: live.registration_id,
+        eventId: local?.eventId ?? live.registration_id,
+        eventTitle: live.event_title,
+        startsAt: live.starts_at,
+        holderName: live.holder_name,
+        savedAt: local?.savedAt ?? new Date().toISOString(),
+      },
+      isDemo: false,
+      live,
+      offline: false,
+    };
+  }
   try {
     const found = (await loadDemo()).findTicket(token);
-    return found ? { ticket: found, isDemo: true } : null;
+    return found ? { ticket: found, isDemo: true, live: null, offline: false } : null;
   } catch (error) {
     if (isDemoUnavailable(error)) return null;
     throw error;

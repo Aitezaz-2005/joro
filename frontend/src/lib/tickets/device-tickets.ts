@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const ticketSchema = z.object({
   token: z.string().min(1),
+  /** Needed to cancel through the ticket link. Older saved tickets do not have it. */
+  registrationId: z.string().min(1).optional(),
   eventId: z.string().min(1),
   eventTitle: z.string(),
   startsAt: z.string(),
@@ -59,6 +61,14 @@ export function saveTicket(ticket: DeviceTicket): boolean {
   if (!parsed.success) return false;
   const others = loadTickets().filter((item) => item.token !== parsed.data.token);
   return write([...others, parsed.data]);
+}
+
+/**
+ * The private ticket link. The token sits in the URL fragment, which browsers never send to
+ * the web host, so host access logs never record it.
+ */
+export function ticketLink(token: string): string {
+  return `/tickets#${encodeURIComponent(token)}`;
 }
 
 /** Removes the ticket with this token and leaves every other ticket as it was. */

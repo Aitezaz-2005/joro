@@ -215,6 +215,31 @@ async function attempt(
 }
 
 /**
+ * Like `apiFetch`, for a non-JSON success body (the registrations CSV export). Errors still
+ * arrive as the JSON error envelope and throw `ApiError`.
+ */
+export async function apiFetchText(path: string, o: ApiFetchOptions = {}): Promise<string> {
+  const apiBase = await deps.apiBase();
+  const url = `${apiBase}${path.startsWith("/") ? path : `/${path}`}`;
+  let token = await deps.getToken();
+  let result = await attempt(url, apiBase, token, o);
+  if (result.response.status === 401 && token) {
+    token = await sharedRefresh();
+    if (token) result = await attempt(url, apiBase, token, o);
+    if (!token || result.response.status === 401) await deps.signOut();
+  }
+  const { response, text } = result;
+  if (response.ok) return text;
+  let envelope = null;
+  try {
+    envelope = parseErrorEnvelope(JSON.parse(text));
+  } catch {
+    envelope = null;
+  }
+  throw envelope ? apiErrorFromEnvelope(response.status, envelope) : unexpected(response.status);
+}
+
+/**
  * Calls the API at `${VITE_API_BASE_URL}/api/v1${path}` with the session's bearer token.
  * On 401 it refreshes once (shared across concurrent calls), retries once, then signs out.
  * On 403 `account_disabled` it signs out. On 429 it throws RateLimitedError.

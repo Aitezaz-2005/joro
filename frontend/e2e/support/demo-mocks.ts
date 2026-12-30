@@ -69,6 +69,86 @@ const event = () => ({
   registration_counts: { confirmed: 12 },
 });
 
+/** Opaque test value in the shape of a ticket token (43 URL-safe characters). Not a secret. */
+export const GUEST_TOKEN = "Dev-simulation-ticket-token-0000000000000AB";
+
+const publicEvent = () => ({
+  id: EVENT_ID,
+  title: "Spring Meetup",
+  description: "An evening of talks and games.",
+  format: "physical",
+  location: "Main hall",
+  starts_at: iso(7),
+  ends_at: iso(7, 3),
+  cost_designation: "free",
+  registration_state: "registration_open",
+  timing_state: null,
+  ticket_types: [{ name: "General", price_minor: 0, currency: "PKR", is_available: true }],
+});
+
+const searchEvents = () =>
+  [
+    ["Spring Meetup", "Chess Circle", "Community", "community", 7, true],
+    ["Robot Build Night", "Robotics Society", "Professional and academic", "professional", 5, true],
+    ["Debate Final", "Debating Society", "Arts and culture", "arts", 9, false],
+  ].map(([title, org, label, code, days, available], index) => ({
+    ...publicEvent(),
+    id: index === 0 ? EVENT_ID : `eeeeeeee-eeee-4eee-8eee-00000000000${index}`,
+    title,
+    starts_at: iso(days as number),
+    ends_at: iso(days as number, 3),
+    organization_slug: index === 0 ? "chess-circle" : `society-${index}`,
+    organization_name: org,
+    category_code: code,
+    category_label: label,
+    ticket_types: [
+      { name: "General", price_minor: 0, currency: "PKR", is_available: available as boolean },
+    ],
+  }));
+
+const role = (id: string, template: string, name: string) => ({
+  id,
+  name,
+  description: "",
+  template_key: template,
+  is_locked: template === "owner",
+  permission_codes: [],
+  member_count: 1,
+  created_at: "2025-01-01T00:00:00Z",
+  updated_at: "2025-01-01T00:00:00Z",
+});
+
+const roles = () => [
+  role("role-owner", "owner", "Owner"),
+  role("role-admin", "administrator", "Administrator"),
+  role("role-staff", "check_in_staff", "Check-in Staff"),
+  role("role-member", "member", "Member"),
+];
+
+const member = (id: string, name: string, email: string, extra: Record<string, unknown>) => ({
+  id,
+  user_id: `u-${id}`,
+  display_name: name,
+  email,
+  status: "active",
+  is_owner: false,
+  roles: [],
+  requested_at: null,
+  joined_at: "2025-01-01T00:00:00Z",
+  status_changed_at: "2025-01-01T00:00:00Z",
+  ...extra,
+});
+
+const members = () => [
+  member("m1", "Ayesha Khan", EMAIL, { is_owner: true }),
+  member("m2", "Bilal Ahmed", "bilal@example.org", {
+    roles: [{ id: "role-admin", name: "Administrator" }],
+  }),
+  member("m3", "Sara Malik", "sara@example.org", {
+    roles: [{ id: "role-staff", name: "Check-in Staff" }],
+  }),
+];
+
 const organization = {
   id: ORG_ID,
   slug: "chess-circle",
@@ -185,6 +265,57 @@ export async function mockBackend(page: Page) {
         ],
       });
     }
+    // Spec 09: real-API answers for the five screens that left the demo layer.
+    if (path === "/public/events") return json(route, 200, page1(searchEvents()));
+    if (path === `/public/organizations/${organization.slug}/events/${EVENT_ID}`) {
+      return json(route, 200, publicEvent());
+    }
+    if (
+      path === `/public/organizations/${organization.slug}/events/${EVENT_ID}/registrations` &&
+      route.request().method() === "POST"
+    ) {
+      return json(route, 201, {
+        registration_id: "r-guest",
+        status: "confirmed",
+        ticket_token: GUEST_TOKEN,
+      });
+    }
+    if (path === "/public/tickets/lookup") {
+      const body = route.request().postDataJSON() as { token?: string };
+      if (body.token !== GUEST_TOKEN) {
+        return json(route, 404, {
+          error: { code: "not_found", message: "Resource not found.", request_id: "e2e" },
+        });
+      }
+      return json(route, 200, {
+        registration_id: "r-guest",
+        ticket_token: GUEST_TOKEN,
+        status: "confirmed",
+        event_title: "Spring Meetup",
+        starts_at: iso(7),
+        ends_at: iso(7, 3),
+        format: "physical",
+        location: "Main hall",
+        organization_name: organization.name,
+        holder_name: "Ayesha Noor",
+      });
+    }
+    if (path === `${base}/dashboard`) {
+      return json(route, 200, {
+        upcoming_events: 3,
+        registrations_this_week: 18,
+        check_in_rate: 0.75,
+        checked_in_count: 9,
+        confirmed_count: 12,
+      });
+    }
+    if (path === `${base}/memberships`) {
+      return json(route, 200, { items: members(), total: 3, limit: 25, offset: 0 });
+    }
+    if (path === `${base}/roles`) return json(route, 200, roles());
+    if (path === `${base}/invitations`) {
+      return json(route, 200, { items: [], total: 0, limit: 10, offset: 0 });
+    }
     if (path === "/organization-categories") {
       return json(route, 200, [
         { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", code: "community", label: "Community" },
@@ -249,7 +380,7 @@ export const SCREENS: readonly ScreenVisit[] = [
     demo: false,
     signedIn: false,
   },
-  { name: "explore", path: "/explore", heading: "Explore events", demo: true, signedIn: false },
+  { name: "explore", path: "/explore", heading: "Explore events", demo: false, signedIn: false },
   {
     name: "organization-page",
     path: "/s/demo-robotics-society",
@@ -266,6 +397,13 @@ export const SCREENS: readonly ScreenVisit[] = [
   },
   {
     name: "event-register",
+    path: `/s/chess-circle/events/${EVENT_ID}/register`,
+    heading: "Register",
+    demo: false,
+    signedIn: false,
+  },
+  {
+    name: "event-register-demo",
     path: "/s/demo-robotics-society/events/demo-event-1/register",
     heading: "Register",
     demo: true,
@@ -280,7 +418,7 @@ export const SCREENS: readonly ScreenVisit[] = [
     demo: false,
     signedIn: true,
   },
-  { name: "dashboard", path: ORG, heading: "Chess Circle", demo: true, signedIn: true },
+  { name: "dashboard", path: ORG, heading: "Chess Circle", demo: false, signedIn: true },
   { name: "events", path: `${ORG}/events`, heading: "Events", demo: false, signedIn: true },
   {
     name: "event-form",
@@ -303,7 +441,7 @@ export const SCREENS: readonly ScreenVisit[] = [
     demo: false,
     signedIn: true,
   },
-  { name: "team", path: `${ORG}/members`, heading: "Team", demo: true, signedIn: true },
+  { name: "team", path: `${ORG}/members`, heading: "Team", demo: false, signedIn: true },
   {
     name: "platform-approvals",
     path: "/platform/organizations",

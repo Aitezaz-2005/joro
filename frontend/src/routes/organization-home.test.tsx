@@ -1,12 +1,27 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { ApiError } from "@/lib/api/errors";
 import { renderRoute } from "@/test/render-route";
 
 const mocks = vi.hoisted(() => ({
   organization: {} as Record<string, unknown>,
   refetch: vi.fn(),
+  apiFetch: vi.fn(),
 }));
+
+vi.mock("@/lib/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+  return { ...actual, apiFetch: mocks.apiFetch };
+});
+
+const DASHBOARD = {
+  upcoming_events: 4,
+  registrations_this_week: 12,
+  check_in_rate: 0.625,
+  checked_in_count: 5,
+  confirmed_count: 8,
+};
 
 vi.mock("@/lib/api/organizations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/organizations")>();
@@ -43,6 +58,8 @@ function show() {
 describe("organizer dashboard", () => {
   beforeEach(() => {
     mocks.refetch.mockReset();
+    mocks.apiFetch.mockReset();
+    mocks.apiFetch.mockResolvedValue(DASHBOARD);
     mocks.organization = { isPending: false, isError: false, data: ORGANIZATION };
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -60,18 +77,32 @@ describe("organizer dashboard", () => {
     expect(mocks.refetch).toHaveBeenCalled();
   });
 
-  it("shows the numbers-unavailable state when the demo flag is off", async () => {
-    vi.stubEnv("VITE_USE_DEMO_DATA", "false");
+  it("shows an error with retry when the numbers cannot be loaded", async () => {
+    mocks.apiFetch.mockRejectedValueOnce(
+      new ApiError({ status: 500, code: "internal_error", message: "x" }),
+    );
+    mocks.apiFetch.mockResolvedValue(DASHBOARD);
     show();
-    expect(await screen.findByTestId("overview-unavailable")).toBeTruthy();
+    expect(await screen.findByTestId("overview-error")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByTestId("overview-error")).getByRole("button", { name: "Retry" }),
+    );
+    expect(await screen.findByTestId("overview-numbers")).toBeTruthy();
   });
 
-  it("shows at most four numbers and no finance or announcement tiles", async () => {
-    vi.stubEnv("VITE_USE_DEMO_DATA", "true");
+  it("shows the three real numbers from one request, without the Demo data badge", async () => {
+    mocks.apiFetch.mockResolvedValue(DASHBOARD);
     const { container } = show();
     const numbers = await screen.findByTestId("overview-numbers");
-    expect(within(numbers).getAllByRole("listitem").length).toBeLessThanOrEqual(4);
-    expect(screen.getByText("Demo data")).toBeTruthy();
+    const items = within(numbers).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0] as HTMLElement).getByText("4")).toBeTruthy();
+    expect(within(items[1] as HTMLElement).getByText("12")).toBeTruthy();
+    expect(within(items[2] as HTMLElement).getByText("63%")).toBeTruthy();
+    expect(screen.getByText("5 of 8 checked in")).toBeTruthy();
+    expect(screen.queryByText("Demo data")).toBeNull();
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(1);
+    expect(mocks.apiFetch.mock.calls[0]?.[0]).toBe(`/organizations/${ORG}/dashboard`);
     expect(container.textContent).not.toMatch(/cashbook|finance|announcement|payment/i);
     expect((await axe(container)).violations).toEqual([]);
   });

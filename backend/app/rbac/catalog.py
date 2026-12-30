@@ -80,7 +80,7 @@ ENFORCED_CODES: Final[frozenset[str]] = frozenset(
 
 _ALL: Final[frozenset[str]] = frozenset(PERMISSION_CODES)
 
-# template_key -> (display name, permission codes). No Scanner template.
+# template_key -> (display name, permission codes).
 TEMPLATES: Final[Mapping[str, tuple[str, frozenset[str]]]] = MappingProxyType(
     {
         "owner": ("Owner", _ALL),
@@ -112,6 +112,11 @@ TEMPLATES: Final[Mapping[str, tuple[str, frozenset[str]]]] = MappingProxyType(
                     "announcements.manage",
                 }
             ),
+        ),
+        # Spec 09: the "Check-in Staff" UI role. Scans and views attendance only.
+        "check_in_staff": (
+            "Check-in Staff",
+            frozenset({"attendance.scan", "attendance.view"}),
         ),
         "member": ("Member", frozenset()),
     }

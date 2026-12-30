@@ -153,7 +153,8 @@ _REGISTRATION_COUNTS = text(
 
 _LIST_REGISTRATIONS = text(
     "SELECT registration_id, display_name, ticket_type_name, status, registered_at "
-    "FROM app.list_event_registrations(:org, :event, :status_filter, :limit, "
+    "FROM app.list_event_registrations(:org, :event, CAST(:status_filter AS text), "
+    "CAST(:name_query AS text), :limit, "
     "CAST(:cursor_ts AS timestamptz), CAST(:cursor_id AS uuid))"
 )
 
@@ -513,6 +514,7 @@ class EventsRepository:
         status: str | None,
         limit: int,
         cursor: tuple[datetime, UUID] | None,
+        q: str | None = None,
     ) -> list[Row]:
         result = await _run(
             session,
@@ -521,6 +523,7 @@ class EventsRepository:
                 "org": organization_id,
                 "event": event_id,
                 "status_filter": status,
+                "name_query": q,
                 "limit": limit,
                 **_cursor_params(cursor),
             },

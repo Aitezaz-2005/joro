@@ -5,8 +5,7 @@ import { CalendarDays, Plus, Ticket, UserCheck, Users, type LucideIcon } from "l
 import { Link, useParams } from "react-router";
 
 import { PageHeader } from "@/components/page-header";
-import { DemoBadge } from "@/components/demo-badge";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { ErrorState, LoadingState } from "@/components/states";
 import { OrganizationStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RateLimitedError } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useOrganization, useUpdateOrganization } from "@/lib/api/organizations";
-import { useDashboardNumbers, isDemoUnavailable } from "@/lib/data/demo-source";
+import { formatRate, useDashboard } from "@/lib/api/guest";
 import { eventNewPath } from "@/lib/org/paths";
 import { DESCRIPTION_MAX, NAME_MAX, settingsSchema, type SettingsInput } from "@/lib/org/schemas";
 
@@ -139,20 +138,12 @@ function NumberIcon({ name }: { name: string }) {
   );
 }
 
-/** At most four numbers. No finance or announcement tiles. */
-function OverviewNumbers() {
-  const numbers = useDashboardNumbers();
+/** Three numbers from one request. No finance or announcement tiles. */
+function OverviewNumbers({ organizationId }: { organizationId: string }) {
+  const numbers = useDashboard(organizationId);
   let body;
   if (numbers.isPending) {
     body = <LoadingState label="Loading numbers..." />;
-  } else if (numbers.isError && isDemoUnavailable(numbers.error)) {
-    body = (
-      <EmptyState
-        testId="overview-unavailable"
-        title="Numbers are not available yet"
-        description="Event numbers appear here in a later update."
-      />
-    );
   } else if (numbers.isError) {
     body = (
       <ErrorState
@@ -162,9 +153,23 @@ function OverviewNumbers() {
       />
     );
   } else {
+    const items = [
+      { key: "events", label: "Upcoming events", value: String(numbers.data.upcoming_events) },
+      {
+        key: "registrations",
+        label: "Registrations this week",
+        value: String(numbers.data.registrations_this_week),
+      },
+      {
+        key: "checkedIn",
+        label: "Check-in rate",
+        value: formatRate(numbers.data.check_in_rate),
+        hint: `${numbers.data.checked_in_count} of ${numbers.data.confirmed_count} checked in`,
+      },
+    ];
     body = (
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="overview-numbers">
-        {numbers.data.slice(0, 4).map((item) => (
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="overview-numbers">
+        {items.map((item) => (
           <li
             key={item.key}
             className="flex min-w-0 items-start gap-3 rounded-lg border border-outline-variant bg-surface p-4 shadow-card sm:p-5"
@@ -173,6 +178,9 @@ function OverviewNumbers() {
             <div className="grid min-w-0 gap-1">
               <p className="text-label-md break-words text-on-surface-variant">{item.label}</p>
               <p className="font-display text-headline-lg text-on-surface">{item.value}</p>
+              {"hint" in item && item.hint ? (
+                <p className="text-body-sm text-on-surface-variant">{item.hint}</p>
+              ) : null}
             </div>
           </li>
         ))}
@@ -185,7 +193,6 @@ function OverviewNumbers() {
         <h2 id="overview-heading" className="text-title-lg text-on-surface">
           Overview
         </h2>
-        {numbers.isSuccess ? <DemoBadge /> : null}
       </div>
       {body}
     </section>
@@ -237,7 +244,7 @@ export function OrganizationHomeRoute() {
         }
       />
 
-      <OverviewNumbers />
+      <OverviewNumbers organizationId={organization.id} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <CardHeader>

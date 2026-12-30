@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.attendance import router as attendance_router
+from app.api.dashboard import router as dashboard_router
 from app.api.events import router as events_router
 from app.api.health import router as health_router
 from app.api.invitations import router as invitations_router
@@ -29,6 +30,7 @@ from app.core.settings import Environment, Settings
 from app.db.engine import build_engine, build_session_factory
 from app.profiles.service import ProfileNotFoundError
 from app.ratelimit.limiter import CounterStore, PostgresCounterStore
+from app.ratelimit.public import PostgresPublicCounterStore, PublicCounterStore
 
 
 def create_app(
@@ -37,6 +39,7 @@ def create_app(
     session_factory: async_sessionmaker[AsyncSession] | None = None,
     token_verifier: TokenVerifier | None = None,
     counter_store: CounterStore | None = None,
+    public_counter_store: PublicCounterStore | None = None,
 ) -> FastAPI:
     """Build the FastAPI app. An injected session factory skips engine creation.
 
@@ -44,9 +47,13 @@ def create_app(
     """
     configure_logging(settings)
     store_override = counter_store
+    public_store_override = public_counter_store
 
     def _wire_counter_store(app: FastAPI, factory: async_sessionmaker[AsyncSession]) -> None:
         app.state.counter_store = store_override or PostgresCounterStore(factory)
+        app.state.public_counter_store = public_store_override or PostgresPublicCounterStore(
+            factory
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -93,6 +100,7 @@ def create_app(
     app.include_router(events_router, prefix="/api/v1")
     app.include_router(registrations_router, prefix="/api/v1")
     app.include_router(attendance_router, prefix="/api/v1")
+    app.include_router(dashboard_router, prefix="/api/v1")
     app.include_router(public_router, prefix="/api/v1")
 
     # Last added is outermost: AccessLog (inner), RequestId, CORS (outer).

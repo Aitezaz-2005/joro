@@ -656,3 +656,51 @@ Metadata holds identifiers, `changed_fields`, `ticket_version`, `reason_length`,
 | `checkin.reversed` | `reverse_check_in` | `checkin_id`, `event_id`, `registration_id`, `reason_length` |
 
 Registration confirmation, rejection, and payment actions are not written by this migration. A paid registration stays `pending_payment` until a later payments stage.
+
+## 10. Guest registration, ticket link, search, dashboard (spec 09-core-flow-live)
+
+Migration `20250101000500_guest_registration_dashboard.sql`. No earlier migration file is edited. Functions from earlier files that change are replaced with `CREATE OR REPLACE` and keep their signature and grants. The rollback note at the top of the file lists the reverse steps.
+
+### 10.1 `event_registrations` changes
+
+| Change | Detail |
+|---|---|
+| `user_id` | Now nullable. NULL marks a guest registration |
+| `attendee_name text NULL` | 1 to 120 characters after trim |
+| `attendee_email_lower text NULL` | Lowercase, up to 254 characters, basic `local@domain.tld` shape |
+| `event_registrations_identity_chk` | Exactly one identity: `user_id` set with both attendee columns NULL (member), or `user_id` NULL with both attendee columns set (guest) |
+| `event_registrations_cancelled_chk` (replaced) | `cancelled_by` needs `cancelled_at`. A member row needs both together. A guest row may have `cancelled_at` without `cancelled_by` (cancelled through the ticket link). `status = 'cancelled'` exactly when `cancelled_at` is set |
+| `event_registrations_active_guest_email_key` | Partial unique `(event_id, attendee_email_lower) WHERE status IN ('pending_payment','confirmed') AND attendee_email_lower IS NOT NULL`. One active registration per email per event, case-insensitive because the value is stored lowercased |
+
+RLS on `event_registrations` is unchanged and still forced. A guest row has no `user_id`, so it is visible only to callers with `registrations.view` in its organization, and to the SECURITY DEFINER functions below. A public session (empty claims) reads zero rows.
+
+### 10.2 `public_registration_rate_limits`
+
+Rate-limit counters for public routes, where there is no user ID. Columns `rate_key` (`ip:<sha256 hex>` or `email:<sha256 hex>`, CHECK-enforced, so a raw IP or email cannot be stored), `route`, `window_start`, `count`. Primary key `(rate_key, route, window_start)`. RLS enabled and forced with no policy, and no table privilege for any API role. Only `app.hit_public_rate_limit` reads or writes it. Rows older than one hour are deleted on the next hit for the same key. This table holds no `organization_id` because it is not tenant data.
+
+### 10.3 Role template
+
+`organization_roles_template_chk` now also allows `check_in_staff`. `app.seed_role_templates` seeds "Check-in Staff" with `attendance.scan` and `attendance.view`, and the migration backfills it for every existing organization (idempotent, `ON CONFLICT DO NOTHING`, no audit rows, the same as the original seed).
+
+### 10.4 Functions
+
+| Function | Access | Purpose |
+|---|---|---|
+| `audit.append_system(action, org, target_type, target_id, request_id, metadata)` | No API role | Audit row with `actor_type = 'system'` and no actor, for actions with no signed-in user |
+| `app.hit_public_rate_limit(key, route, window_s)` | `app_authenticated` | Count one hit in the current window and return `(hit_count, window_start, db_now)`. Rejects a key that is not a hash |
+| `app.register_guest(org_slug, event, name, email, token_hash, request_id)` | `app_authenticated`, empty claims allowed | Organization `approved`, event `published` and `public` (else `not_found`), registration window (`registration_closed`), free only (`payment_arranged_with_organizer`), an active free ticket type in its sales window (`ticket_type_unavailable`), capacity under the ticket type row lock (`event_full`), email unique per event (`already_registered`, also for a concurrent duplicate). Inserts a `confirmed` row with the token hash, version 1. Audit `registration.created` and `ticket.issued` (metadata `guest: true`, no email) |
+| `app.cancel_guest_registration(registration, token_hash, request_id)` | Same | The hash must match a `confirmed` guest row, else `not_found`. Same lock order as `cancel_registration`. Rejects an active check-in (`registration_checked_in`). Clears the hash. Audit `registration.cancelled` |
+| `app.public_get_ticket(token_hash)` | Same | Event title, times, format, location (physical and hybrid only), organization name, holder name, status, for one `confirmed` registration (guest or member). Never the email or hash. A malformed hash returns no row |
+| `app.public_search_events(q, category_filter, page_limit, cursor_ts, cursor_id)` | Same | `published`, `public` events of `approved` organizations. `q` matches title, description, or organization name (`ILIKE`). `category_filter` is an organization category code. Cursor `(starts_at, id)`. `page_limit` capped at 51. Uses `events_public_starts_idx` |
+| `app.organization_dashboard(org)` | Active member | `upcoming_events`, `registrations_this_week`, and the confirmed and checked-in counts of events that have started, in one statement |
+| `app.export_event_registrations(org, event, request_id)` | `registrations.view` (checked after the event is found) | Up to 10,001 rows with name, email (guest column or `auth.users`), ticket type, status, registered and checked-in times. Audit `registrations.exported` with `row_count` only |
+| `app.list_event_registrations(org, event, status_filter, name_query, page_limit, cursor_ts, cursor_id)` | `registrations.view` | New seven-argument overload with a case-insensitive name search (LIKE wildcards escaped). The six-argument version stays |
+| `app.list_event_registrations` (six arguments), `app.event_attendance`, `app.record_check_in`, `app.record_manual_check_in` (replaced) | Unchanged | The display name is `COALESCE(profile display name, attendee_name)`, so guests appear on the organizer screens and in check-in results |
+
+### 10.5 Audit actions added
+
+| Action | Actor | Metadata |
+|---|---|---|
+| `registration.created`, `ticket.issued` (guest) | `system` | As in 9.7, plus `guest: true` |
+| `registration.cancelled` (guest, through the ticket link) | `system` | `registration_id`, `event_id`, `from`, `guest: true` |
+| `registrations.exported` | `user` | `event_id`, `row_count` |

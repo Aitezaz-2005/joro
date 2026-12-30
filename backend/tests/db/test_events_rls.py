@@ -145,7 +145,9 @@ async def test_function_execute_is_limited_to_app_authenticated(conn: asyncpg.Co
 
     api = [r for r in rows if not r["is_trigger"]]
     triggers = [r for r in rows if r["is_trigger"]]
-    assert len(api) == 18
+    # Spec 09 adds a seven-argument overload of list_event_registrations, so names are
+    # counted, and every overload still goes through the checks below.
+    assert len({r["proname"] for r in api}) == 18
     assert len(triggers) == 12
 
     for r in rows:

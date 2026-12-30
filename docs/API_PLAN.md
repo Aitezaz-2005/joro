@@ -268,6 +268,22 @@ Behaviors that differ from the earlier tables:
 - The scan token is checked for format before any database call. Any unusable token (malformed, unknown, rotated, cancelled registration, other event or organization) returns the same 404 `ticket_not_found` body.
 - New error codes: `event_locked`, `event_field_locked`, `cost_designation_conflict`, `event_incomplete`, `no_ticket_type`, `invalid_event_transition`, `event_not_ended`, `ticket_price_invalid`, `ticket_type_locked`, `ticket_type_name_taken`, `event_cancelled`, `event_not_open`, `registration_closed`, `ticket_type_unavailable`, `already_registered`, `event_full`, `invalid_registration_transition`, `registration_checked_in`, `registration_not_confirmed`, `ticket_not_found`, `ticket_already_used`, `event_not_open_for_check_in`, `checkin_already_reversed`, `invalid_cursor`.
 
+### 2.12 Delivered by `09-core-flow-live`
+
+Source: `app/api/public.py`, `app/api/dashboard.py`, `app/api/registrations.py`, `app/events/guest.py`, `app/events/export.py`, migration `20250101000500_guest_registration_dashboard.sql`. Public routes run as `app_authenticated` with empty claims and call `app.*` SECURITY DEFINER functions only.
+
+| Method and path | Access | Rate limit | Body | Result |
+|---|---|---|---|---|
+| GET `/public/events?q=&category=&limit=&cursor=` | public | none | none | 200 page of `PublicSearchEventModel`: id, title, description, format, location (physical and hybrid only), times, cost designation, registration and timing states, organization slug, name, category code and label, ticket type availability. Published `public` events of `approved` organizations only. `limit` 1 to 50 (default 20). `q` up to 100 characters. `category` is a category code |
+| POST `/public/organizations/{slug}/events/{event_id}/registrations` | public | `public.register`: 20 per minute per client IP, 5 per minute per normalized email | `GuestRegistrationCreate` (`name` 1 to 120, `email` up to 254) | 201 `{registration_id, status: "confirmed", ticket_token}`. The token is shown once and only its SHA-256 hash is stored. Audit `registration.created` and `ticket.issued` (actor `system`, no email). Errors: 404 `not_found` (unknown slug, unapproved organization, unknown, draft, cancelled, completed, archived, or members-only event), 409 `registration_closed`, `ticket_type_unavailable`, `event_full`, `already_registered`, 422 `payment_arranged_with_organizer` (paid event, nothing created), 422 validation, 429 `rate_limited` |
+| POST `/public/registrations/{registration_id}/cancel` | public | `public.cancel`: 20 per minute per client IP | `GuestCancel` (`token`) | 204. The place is freed and the ticket hash is cleared. Audit `registration.cancelled` (actor `system`). A wrong token, unknown ID, member registration, or already cancelled registration share one 404 `not_found`. 409 `registration_checked_in` |
+| POST `/public/tickets/lookup` | public | `public.ticket`: 60 per minute per client IP | `TicketLookup` (`token`) | 200 `PublicTicketModel`: registration ID, token, status, event title, times, format, location, organization name, holder name. No email. Any unusable token is one 404 `not_found`. The token is never in a URL |
+| GET `/organizations/{org}/dashboard` | `operational_member` | `orgs.dashboard` (read) | none | 200 `{upcoming_events, registrations_this_week, check_in_rate, checked_in_count, confirmed_count}` from one database call |
+| GET `/organizations/{org}/events/{event}/registrations?q=` | unchanged | unchanged | none | `q` (up to 100 characters) adds a case-insensitive name search. Wildcards are literal |
+| GET `/organizations/{org}/events/{event}/registrations/export` | `operational_member`, function checks `registrations.view` | `registrations.export` (write) | none | 200 `text/csv` attachment, `Cache-Control: no-store`. Columns Name, Email, Ticket type, Status, Registered at, Checked in at. Cells that start with `=`, `+`, `-`, `@`, tab, or carriage return get a leading `'`. Audit `registrations.exported` with the row count only. 422 `export_too_large` above 10,000 rows |
+
+New error codes: `payment_arranged_with_organizer`, `export_too_large`.
+
 ## 3. Cross-cutting API tests
 
 | Test | Expectation |

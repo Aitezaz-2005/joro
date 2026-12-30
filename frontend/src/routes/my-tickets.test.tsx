@@ -38,7 +38,7 @@ describe("my tickets", () => {
       within(list)
         .getByRole("link", { name: /Show ticket for Spring Meetup/ })
         .getAttribute("href"),
-    ).toBe("/tickets/t1");
+    ).toBe("/tickets#t1"); // the token sits in the fragment, never sent to the web host
   });
 
   it("removes one ticket from this device and keeps the others", () => {

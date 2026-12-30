@@ -21,6 +21,7 @@ from app.api._openapi import body_schema, parse_path_uuid
 from app.auth.dependencies import get_rls_session, parsed_body, rate_limit
 from app.auth.tenancy import operational_member
 from app.events import schemas
+from app.events.export import RegistrationExportService
 from app.events.service import RegistrationService, TicketService
 from app.organizations.schemas import OrganizationContext
 
@@ -63,9 +64,35 @@ async def list_registrations(
     status: _Status = None,
     limit: _Limit = schemas.MAX_PAGE_LIMIT,
     cursor: _Cursor = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> schemas.Page[schemas.ParticipantModel]:
     return await RegistrationService().list_participants(
-        session, ctx, parse_path_uuid(event_id), status=status, limit=limit, cursor=cursor
+        session, ctx, parse_path_uuid(event_id), status=status, limit=limit, cursor=cursor, q=q
+    )
+
+
+@router.get(
+    "/organizations/{organization_id}/events/{event_id}/registrations/export",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}, "description": "CSV of registrations."}},
+)
+async def export_registrations(
+    organization_id: str,
+    event_id: str,
+    _limit: Annotated[None, Depends(rate_limit("registrations.export", "write"))],
+    ctx: _Operational,
+    session: _Session,
+) -> Response:
+    # registrations.view is checked in the database function after the event is found.
+    parsed = parse_path_uuid(event_id)
+    body = await RegistrationExportService().export(session, ctx.organization_id, parsed)
+    return Response(
+        content=body.encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="registrations-{parsed}.csv"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

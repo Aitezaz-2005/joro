@@ -51,33 +51,45 @@ Not permissions: ownership transfer (owner only), Platform Administrator actions
 
 ## 3. Role templates
 
-The `organizations_seed_roles` trigger creates these rows for every new organization. A backfill created them for existing organizations. Seeding writes no audit rows. There is no Scanner template. An organization can create a role with only `attendance.scan` and `attendance.view` itself.
+The `organizations_seed_roles` trigger creates these rows for every new organization. A backfill created them for existing organizations. Seeding writes no audit rows. Spec `09-core-flow-live` (migration `20250101000500_guest_registration_dashboard.sql`) adds the **Check-in Staff** template (`check_in_staff`: `attendance.scan` and `attendance.view` only) to `app.seed_role_templates` and backfills it for every existing organization.
 
 The Owner role is locked: it cannot be assigned, invited with, renamed, edited, or deleted, and its permission rows cannot change. Any other template role can be edited or deleted by a caller who passes the section 5 rules. A role is deleted only when no membership holds it.
 
-| Permission | Owner (implicit) | Administrator | Event Manager | Treasurer | Member (no extra permissions) |
-|---|---|---|---|---|---|
-| `org.settings.manage` | yes | yes | | | |
-| `members.view` | yes | yes | yes | | |
-| `members.manage` | yes | yes | | | |
-| `team.invite` | yes | yes | | | |
-| `roles.manage` | yes | yes | | | |
-| `events.manage` | yes | yes | yes | | |
-| `events.publish` | yes | yes | yes | | |
-| `registrations.view` | yes | yes | yes | | |
-| `payments.verify` | yes | yes | | yes | |
-| `attendance.scan` | yes | yes | yes | | |
-| `attendance.view` | yes | yes | yes | | |
-| `attendance.reverse` | yes | yes | | | |
-| `finance.view` | yes | yes | | yes | |
-| `finance.record` | yes | yes | | yes | |
-| `finance.approve_expense` | yes | yes | | | |
-| `finance.adjust` | yes | yes | | yes | |
-| `documents.upload` | yes | yes | yes | yes | |
-| `documents.manage` | yes | yes | | | |
-| `documents.view_restricted` | yes | yes | | yes | |
-| `announcements.manage` | yes | yes | yes | | |
-| `audit.view` | yes | yes | | | |
+| Permission | Owner (implicit) | Administrator | Event Manager | Treasurer | Check-in Staff | Member (no extra permissions) |
+|---|---|---|---|---|---|---|
+| `org.settings.manage` | yes | yes | | | | |
+| `members.view` | yes | yes | yes | | | |
+| `members.manage` | yes | yes | | | | |
+| `team.invite` | yes | yes | | | | |
+| `roles.manage` | yes | yes | | | | |
+| `events.manage` | yes | yes | yes | | | |
+| `events.publish` | yes | yes | yes | | | |
+| `registrations.view` | yes | yes | yes | | | |
+| `payments.verify` | yes | yes | | yes | | |
+| `attendance.scan` | yes | yes | yes | | yes | |
+| `attendance.view` | yes | yes | yes | | yes | |
+| `attendance.reverse` | yes | yes | | | | |
+| `finance.view` | yes | yes | | yes | | |
+| `finance.record` | yes | yes | | yes | | |
+| `finance.approve_expense` | yes | yes | | | | |
+| `finance.adjust` | yes | yes | | yes | | |
+| `documents.upload` | yes | yes | yes | yes | | |
+| `documents.manage` | yes | yes | | | | |
+| `documents.view_restricted` | yes | yes | | yes | | |
+| `announcements.manage` | yes | yes | yes | | | |
+| `audit.view` | yes | yes | | | | |
+
+### 3.1 Team page UI roles (spec 09)
+
+The Team page shows three fixed UI roles. They map onto the existing roles. No new role concept, permission code, or table exists for them.
+
+| UI role | Backend | What it can do (enforced by the routes in section 7) | What it cannot do |
+|---|---|---|---|
+| Owner | The owner membership (`organization_memberships.is_owner`). Holds every code implicitly and no role rows | Everything, including changing a member's role and removing a member | Be invited, assigned, demoted, removed, or leave. The organization always keeps exactly one active owner (section 5.3) |
+| Manager | The `administrator` template | Events (create, edit, publish, cancel), registrations list, search, and CSV export, check-in and reversal, dashboard, invite and manage the team within the hold rule (5.1) | Change their own role (5.2), act on the Owner (5.3) |
+| Check-in Staff | The `check_in_staff` template (`attendance.scan`, `attendance.view`) | Scan tickets and enter codes, see the attendance list, see the dashboard numbers | Edit or publish events, list or export registrations, invite, change roles, or remove members (403 on each route). Reverse a check-in |
+
+Changing a member's UI role replaces their role set with the one mapped role ID (`PUT /organizations/{org}/memberships/{id}/roles`). Removing uses `POST .../memberships/{id}/decision` with `remove`. Both write audit rows (`membership.role_assigned` and `membership.role_revoked` for a role change, `membership.removed` for a removal). Invitations create a link that is shown once. Email delivery is a development simulation.
 
 The Treasurer template can record and adjust but cannot approve expenses, so the demonstration shows separation of duties with a second person. The Member template is a named role with zero permissions. A plain Active member with no role row holds the same rights.
 
@@ -189,6 +201,20 @@ Source: `backend/tests/unit/test_org_route_table.py` and `backend/tests/api/test
 | `GET /me/registrations` | `authenticated` | Own rows only. Organizations that are not `approved` are hidden |
 | `GET /public/organizations/{slug}/events` | `public` | Published `public` events of approved organizations |
 | `GET /public/organizations/{slug}/events/{event}` | `public` | Same, fixed field set, no `online_url` |
+
+### 7.2 Route to permission map (spec 09)
+
+| Route | Access kind | Rule |
+|---|---|---|
+| `GET /public/events` | `public` | Published `public` events of approved organizations, every organization. Public fields only |
+| `POST /public/organizations/{slug}/events/{event}/registrations` | `public` | Guest registration (name, email). Rate limited by client IP and by email. Free events only |
+| `POST /public/registrations/{id}/cancel` | `public` | The ticket token in the body proves ownership. Any mismatch is 404 |
+| `POST /public/tickets/lookup` | `public` | Ticket by link. The token is in the body. Rate limited by client IP |
+| `GET /organizations/{org}/dashboard` | `operational_member` | Any active member of an approved organization |
+| `GET .../events/{event}/registrations?q=` | `operational_member` | Unchanged rule (`registrations.view` in the database function). `q` adds a name search |
+| `GET .../events/{event}/registrations/export` | `operational_member` | `registrations.view`, checked in the database function after the event is found. Audited (`registrations.exported`) |
+
+Source: `backend/tests/unit/test_org_route_table.py`, `backend/tests/api/test_team_roles.py`, `backend/tests/api/test_registrations_export.py`.
 
 The six codes enforced by spec 06 (flipped by `UPDATE public.permissions SET is_enforced = true`, no row added or removed): `events.manage`, `events.publish`, `registrations.view`, `attendance.scan`, `attendance.view`, `attendance.reverse`. `ENFORCED_CODES` in `backend/app/rbac/catalog.py` holds them with the spec 05 set.
 

@@ -75,6 +75,12 @@ export const routes: RouteObject[] = [
   },
   { path: "/public/:slug/events/:eventId", element: <LegacyPublicEventRedirect /> },
   {
+    // The token is in the URL fragment (`/tickets#<token>`), never sent to the web host.
+    path: "/tickets",
+    lazy: lazyRoute(() => import("@/routes/ticket-page"), "TicketPageRoute"),
+  },
+  {
+    // Old links. The page moves the token into the fragment.
     path: "/tickets/:token",
     lazy: lazyRoute(() => import("@/routes/ticket-page"), "TicketPageRoute"),
   },

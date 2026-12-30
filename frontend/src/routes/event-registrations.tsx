@@ -6,6 +6,9 @@ import { FilterChips, type FilterChipOption } from "@/components/rbac";
 import { EmptyState, ErrorState, LoadingState, PermissionDeniedState } from "@/components/states";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { apiFetchText } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useEventRegistrations, type Participant, type RegistrationStatus } from "@/lib/api/events";
 import { REGISTRATION_STATUS_LABELS } from "@/lib/events/state-labels";
@@ -47,12 +50,56 @@ function ParticipantRow({ participant }: { participant: Participant }) {
   );
 }
 
+/** Owner and Manager (registrations.view). The server checks again and audits the export. */
+function ExportButton({ organizationId, eventId }: { organizationId: string; eventId: string }) {
+  const [state, setState] = useState<"idle" | "pending" | "error" | "denied">("idle");
+  async function download() {
+    setState("pending");
+    try {
+      const csv = await apiFetchText(
+        `${orgPath(organizationId, "events")}/${encodeURIComponent(eventId)}/registrations/export`,
+      );
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `registrations-${eventId}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setState("idle");
+    } catch (error) {
+      setState(isForbidden(error) ? "denied" : "error");
+    }
+  }
+  return (
+    <div className="grid gap-1">
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-10"
+        disabled={state === "pending"}
+        onClick={() => void download()}
+      >
+        {state === "pending" ? "Preparing CSV..." : "Export CSV"}
+      </Button>
+      {state === "error" || state === "denied" ? (
+        <p role="alert" className="text-body-md text-error">
+          {state === "denied"
+            ? "You do not have permission to export registrations."
+            : "Could not export. Try again."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function EventRegistrationsRoute() {
   const { organizationId, eventId } = useParams<{
     organizationId: string;
     eventId: string;
   }>();
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
   // Cursor history: index 0 is the first page (no cursor).
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const pageIndex = cursors.length - 1;
@@ -62,10 +109,16 @@ export function EventRegistrationsRoute() {
     limit: PAGE_SIZE,
     cursor,
     status: status === "all" ? undefined : status,
+    q: q || undefined,
   });
 
   function changeStatus(value: StatusFilter) {
     setStatus(value);
+    setCursors([undefined]);
+  }
+
+  function submitSearch(value: string) {
+    setQ(value.trim());
     setCursors([undefined]);
   }
 
@@ -90,15 +143,21 @@ export function EventRegistrationsRoute() {
       <EmptyState
         testId="registrations-empty"
         title={
-          status === "all" ? "No one has registered yet." : "No registrations match this filter."
+          status === "all" && !q
+            ? "No one has registered yet."
+            : "No registrations match this filter."
         }
         action={
-          status === "all" ? undefined : (
+          status === "all" && !q ? undefined : (
             <Button
               type="button"
               variant="outline"
               className="min-h-10"
-              onClick={() => changeStatus("all")}
+              onClick={() => {
+                setSearch("");
+                setQ("");
+                changeStatus("all");
+              }}
             >
               Clear filter
             </Button>
@@ -156,14 +215,40 @@ export function EventRegistrationsRoute() {
         title="Participants"
         actions={
           organizationId && eventId ? (
-            <Button asChild variant="outline" className="min-h-10">
-              <Link to={`${orgPath(organizationId, "events")}/${encodeURIComponent(eventId)}`}>
-                Back to event
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-start gap-2">
+              <ExportButton organizationId={organizationId} eventId={eventId} />
+              <Button asChild variant="outline" className="min-h-10">
+                <Link to={`${orgPath(organizationId, "events")}/${encodeURIComponent(eventId)}`}>
+                  Back to event
+                </Link>
+              </Button>
+            </div>
           ) : undefined
         }
       />
+      <form
+        role="search"
+        aria-label="Search participants"
+        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitSearch(search);
+        }}
+      >
+        <div className="grid flex-1 gap-1.5">
+          <Label htmlFor="participant-search">Search by name</Label>
+          <Input
+            id="participant-search"
+            type="search"
+            value={search}
+            maxLength={100}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="outline" className="min-h-11">
+          Search
+        </Button>
+      </form>
       <FilterChips
         label="Filter by status"
         options={STATUS_OPTIONS}

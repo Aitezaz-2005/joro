@@ -98,6 +98,13 @@ _EVENT_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/me/registrations"): "authenticated",
     ("GET", "/api/v1/public/organizations/{slug}/events"): "public",
     ("GET", "/api/v1/public/organizations/{slug}/events/{event_id}"): "public",
+    # Spec 09-core-flow-live.
+    ("GET", _ORG + "/dashboard"): "operational_member",
+    ("GET", _EV + "/registrations/export"): "operational_member",
+    ("GET", "/api/v1/public/events"): "public",
+    ("POST", "/api/v1/public/organizations/{slug}/events/{event_id}/registrations"): "public",
+    ("POST", "/api/v1/public/registrations/{registration_id}/cancel"): "public",
+    ("POST", "/api/v1/public/tickets/lookup"): "public",
 }
 
 
@@ -110,6 +117,15 @@ def test_event_routes_are_wired_with_exactly_one_listed_access_kind() -> None:
     assert set(actual) == set(_EVENT_ROUTES), set(_EVENT_ROUTES) ^ set(actual)
     for key, kinds in actual.items():
         assert kinds == [_EVENT_ROUTES[key]], (key, kinds)
+
+
+def test_public_write_routes_take_no_token_in_the_url() -> None:
+    """Spec 09: ticket tokens travel in the body only, never in a path or query."""
+    for route in _routes():
+        if not route.path.startswith("/api/v1/public"):
+            continue
+        names = [p.name for p in route.dependant.path_params + route.dependant.query_params]
+        assert not any("token" in n.lower() for n in names), (route.path, names)
 
 
 def test_reversal_route_returns_204() -> None:
@@ -131,6 +147,11 @@ def test_public_prefix_is_listed_and_public_routes_are_marked_public() -> None:
         "/api/v1/public/organizations/{slug}",
         "/api/v1/public/organizations/{slug}/events",
         "/api/v1/public/organizations/{slug}/events/{event_id}",
+        # Spec 09-core-flow-live.
+        "/api/v1/public/events",
+        "/api/v1/public/organizations/{slug}/events/{event_id}/registrations",
+        "/api/v1/public/registrations/{registration_id}/cancel",
+        "/api/v1/public/tickets/lookup",
     }
     assert all(_direct_kinds(r) == ["public"] for r in public)
     # No other route is public.

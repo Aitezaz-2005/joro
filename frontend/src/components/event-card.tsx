@@ -30,10 +30,10 @@ export function EventCard({
       </p>
       <Heading className="text-title-lg break-words text-on-surface">{event.title}</Heading>
       <p className="text-body-md break-words text-on-surface-variant">
-        {event.category} · {event.city}
+        {event.city ? `${event.category} · ${event.city}` : event.category}
       </p>
       <p className="text-body-md break-words text-on-surface-variant">
-        {event.organizationName} · {event.location}
+        {event.location ? `${event.organizationName} · ${event.location}` : event.organizationName}
       </p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>

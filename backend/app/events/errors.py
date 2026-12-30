@@ -82,6 +82,11 @@ _DB_CODES: Final = MappingProxyType(
             "The ticket type is not available.",
         ),
         "already_registered": (409, "already_registered", "You are already registered."),
+        "payment_arranged_with_organizer": (
+            422,
+            "payment_arranged_with_organizer",
+            "Payment is arranged with the organizer.",
+        ),
         "event_full": (409, "event_full", "The event is full."),
         "invalid_registration_transition": (
             409,

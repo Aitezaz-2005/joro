@@ -84,6 +84,20 @@ class MemoryCounterStore:
         return self.counts[key], datetime.fromtimestamp(start, UTC), store_now
 
 
+class MemoryPublicCounterStore:
+    """Counts hits per (hashed key, route) in the current 60 second window (spec 09)."""
+
+    def __init__(self) -> None:
+        self.counts: dict[tuple[str, str, int], int] = {}
+
+    async def hit(self, key: str, route: str) -> tuple[int, datetime, datetime]:
+        store_now = datetime.now(UTC)
+        start = int(store_now.timestamp()) // 60 * 60
+        k = (key, route, start)
+        self.counts[k] = self.counts.get(k, 0) + 1
+        return self.counts[k], datetime.fromtimestamp(start, UTC), store_now
+
+
 class FailingCounterStore:
     async def hit(self, user_id: UUID, route: str, now: datetime) -> tuple[int, datetime, datetime]:
         raise RuntimeError("counter store down")
@@ -193,6 +207,7 @@ def build_app(
     settings: Settings,
     session_factory: Any,
     counter_store: Any | None = None,
+    public_counter_store: Any | None = None,
 ) -> FastAPI:
     verifier = TokenVerifier(settings, _NoKeys())
     return create_app(
@@ -200,6 +215,9 @@ def build_app(
         session_factory=session_factory,
         token_verifier=verifier,
         counter_store=counter_store if counter_store is not None else MemoryCounterStore(),
+        public_counter_store=(
+            public_counter_store if public_counter_store is not None else MemoryPublicCounterStore()
+        ),
     )
 
 

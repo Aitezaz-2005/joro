@@ -75,13 +75,75 @@ vi.mock("@/lib/api/permissions", async (importOriginal) => {
 
 // Public and attendee screens read the demo layer in this suite; the real API answers 404.
 vi.stubEnv("VITE_USE_DEMO_DATA", "true");
+// Spec 09: the ticket lookup and the Team screen read the real API, so those paths answer here.
 vi.mock("@/lib/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/client")>();
   const { ApiError } = await import("@/lib/api/errors");
+  const role = (id: string, template_key: string, name: string) => ({
+    id,
+    name,
+    description: "",
+    template_key,
+    is_locked: false,
+    permission_codes: [],
+    member_count: 0,
+    created_at: "2030-01-01T00:00:00Z",
+    updated_at: "2030-01-01T00:00:00Z",
+  });
+  const member = (id: string, display_name: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    user_id: `u-${id}`,
+    display_name,
+    email: `${id}@example.org`,
+    status: "active",
+    is_owner: false,
+    roles: [],
+    requested_at: null,
+    joined_at: null,
+    status_changed_at: null,
+    ...extra,
+  });
   return {
     ...actual,
-    apiFetch: () =>
-      Promise.reject(new ApiError({ status: 404, code: "not_found", message: "Not found." })),
+    apiFetch: (path: string) => {
+      if (path === "/public/tickets/lookup") {
+        return Promise.resolve({
+          registration_id: "r1",
+          ticket_token: "T".repeat(43),
+          status: "confirmed",
+          event_title: "Spring Meetup",
+          starts_at: "2030-05-01T10:00:00Z",
+          ends_at: "2030-05-01T12:00:00Z",
+          format: "physical",
+          location: "Hall A",
+          organization_name: "Chess Club",
+          holder_name: "Amna Khan",
+        });
+      }
+      if (path.includes("/memberships?")) {
+        return Promise.resolve({
+          items: [
+            member("m0", "Amina Khan", { is_owner: true }),
+            member("m2", "Sara Malik", { roles: [{ id: "role-staff", name: "Check-in Staff" }] }),
+          ],
+          total: 2,
+          limit: 25,
+          offset: 0,
+        });
+      }
+      if (path.endsWith("/roles")) {
+        return Promise.resolve([
+          role("role-admin", "administrator", "Administrator"),
+          role("role-staff", "check_in_staff", "Check-in Staff"),
+        ]);
+      }
+      if (path.includes("/invitations?")) {
+        return Promise.resolve({ items: [], total: 0, limit: 10, offset: 0 });
+      }
+      return Promise.reject(
+        new ApiError({ status: 404, code: "not_found", message: "Not found." }),
+      );
+    },
   };
 });
 
@@ -286,8 +348,8 @@ const SCREENS: Screen[] = [
   },
   {
     name: "ticket page",
-    path: "/tickets/:token",
-    route: `/tickets/${TICKET_TOKEN}`,
+    path: "/tickets",
+    route: `/tickets#${TICKET_TOKEN}`,
     element: <TicketPageRoute />,
     permissions: [],
     marker: /Show this code at the entrance/,

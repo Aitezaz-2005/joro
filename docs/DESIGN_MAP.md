@@ -7,7 +7,7 @@ Status: **exact** = a design exists for this screen. **adapted** = built from a 
 | # | Screen | Audience | Design folder | Status | Notes |
 |---|---|---|---|---|---|
 | 1 | Landing | Public | `public_landing_page_official_blue` | exact | Copy limited to version 1 features. |
-| 2 | Explore events (search, city, category) | Public | `discover_organizations_desktop`, `_mobile` | adapted | Card grid and filter bar reused with event cards. |
+| 2 | Explore events (search, category) | Public | `discover_organizations_desktop`, `_mobile` | adapted | Card grid and filter bar reused with event cards. No city filter (spec 09, D-1). |
 | 3 | Event page | Public | `organization_public_profile_mobile` | gap | G-1. |
 | 4 | Society public page | Public | `organization_public_profile_desktop`, `_mobile` | exact | |
 | 5 | Register for an event | Public | `sign_up_mobile` | adapted | Name and email form in the sign-up layout. |

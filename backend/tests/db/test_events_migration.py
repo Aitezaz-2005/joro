@@ -29,7 +29,9 @@ BOOTSTRAP = BACKEND_DIR / "tests" / "sql" / "plain_postgres_bootstrap.sql"
 MIGRATIONS = REPO_DIR / "supabase" / "migrations"
 NEW_NAME = "20250101000400_events_registration_attendance.sql"
 NEW_MIGRATION = MIGRATIONS / NEW_NAME
-EARLIER = sorted(p for p in MIGRATIONS.glob("*.sql") if p.name != NEW_NAME)
+# Migrations that run before this one. Later stages (spec 09 and on) add files after it.
+EARLIER = sorted(p for p in MIGRATIONS.glob("*.sql") if p.name < NEW_NAME)
+LATER = frozenset(p.name for p in MIGRATIONS.glob("*.sql") if p.name > NEW_NAME)
 
 EVENT_PERMISSION_CODES = frozenset(
     {
@@ -241,12 +243,14 @@ def test_earlier_migrations_are_unchanged() -> None:
     # Anything else that changed in the directory must be the new migration.
     changed = _git("diff", "--name-only", "HEAD", "--", "supabase/migrations")
     others = [
-        Path(line).name for line in changed.stdout.splitlines() if Path(line).name != NEW_NAME
+        Path(line).name
+        for line in changed.stdout.splitlines()
+        if Path(line).name != NEW_NAME and Path(line).name not in LATER
     ]
     assert others == []
     untracked = _git("ls-files", "--others", "--exclude-standard", "--", "supabase/migrations")
     extra = [Path(line).name for line in untracked.stdout.splitlines()]
-    assert set(extra) <= {NEW_NAME}
+    assert set(extra) <= {NEW_NAME} | LATER
 
 
 def test_rollback_note_exists() -> None:

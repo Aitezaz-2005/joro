@@ -164,6 +164,16 @@ errors genuinely needed for UX (`event_full`, `already_registered`, payment-arra
 - `frontend/e2e/design-check.spec.ts` gets the five screens added/confirmed at 1440px and
   390px, with a match table written into the review.
 
+## Implementation notes (decisions made while executing)
+
+- **Ticket token never in a URL.** The ticket lookup is `POST /public/tickets/lookup` with the token in the body (same rule as invitation tokens), not `GET /public/tickets/{token}`. The frontend link is `/tickets#<token>`; the fragment is never sent to the web host. Old `/tickets/<token>` links are moved to the fragment form.
+- **Guest audit actor.** `audit.append` requires a signed-in caller, so guest registration and guest cancel write through a new internal `audit.append_system` (`actor_type = 'system'`, no actor), not granted to any API role.
+- **Organization from the slug.** `app.register_guest` takes the public slug and resolves an approved organization itself. `app.cancel_guest_registration` takes only the registration ID and token hash and reads the organization from the row.
+- **Guest-safe check-in.** `record_check_in` and `record_manual_check_in` looked up the attendee name with an inner join on `profiles`; they are replaced with a `LEFT JOIN` and the `attendee_name` fallback. `event_registrations_cancelled_chk` is relaxed for guest rows (no `cancelled_by`).
+- **Gaps found in the "already real" flows and fixed here.** There was no CSV export anywhere (added `GET .../registrations/export` with formula neutralization and an audit row) and no search on the registrations list (added a `q` name search as a seven-argument overload of `app.list_event_registrations`).
+- **Public rate limits** are module constants (20 per minute per IP, 5 per minute per email, 60 per minute per IP for ticket lookups), not settings, so the settings round-trip tests are untouched.
+- **Duplicate email.** A second registration of the same email for the same event is 409 `already_registered` with one fixed message. The response does not depend on whether the email has an account or other registrations. Fully hiding duplicates needs email verification (recorded in `docs/KNOWN_LIMITATIONS.md`).
+
 ## Migration rollback
 
 Follows the existing convention: a comment block listing the exact `DROP

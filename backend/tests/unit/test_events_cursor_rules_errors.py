@@ -253,6 +253,7 @@ _EXPECTED_STATUS: dict[str, int] = {
     "registration_closed": 409,
     "ticket_type_unavailable": 409,
     "already_registered": 409,
+    "payment_arranged_with_organizer": 422,  # spec 09, guest registration of a paid event
     "event_full": 409,
     "invalid_registration_transition": 409,
     "registration_checked_in": 409,

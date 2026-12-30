@@ -214,7 +214,11 @@ export type EventTransition = "publish" | "cancel" | "complete" | "archive";
 
 export type CursorParams = { limit?: number; cursor?: string };
 export type EventsParams = CursorParams & { status?: EventStatus };
-export type RegistrationsParams = CursorParams & { status?: RegistrationStatus };
+export type RegistrationsParams = CursorParams & {
+  status?: RegistrationStatus;
+  /** Case-insensitive name search. */
+  q?: string;
+};
 
 /* ----------------------------- Helpers ----------------------------- */
 
